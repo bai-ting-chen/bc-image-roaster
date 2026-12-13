@@ -1,42 +1,69 @@
-# Model and Rook call: which model, input preparation, the call, limits
+# Model and Rook call: which model, resolution, the call, limits
 
-Checked 2026-11-06. Prices change; recheck the fal
-pages before quoting them to the user.
+Checked 2026-12-13 on Rook 1.9.0. Prices change; quote the price from `rhino_image_estimate`,
+not from this page.
 
 ## Which model
-| Model id | Use | 2K price | Time per call |
+| Model id | Use | Max price per try | Time per call |
 |---|---|---:|---:|
-| `fal-ai/nano-banana-2` | every ladder prompt; retries and fixes when the picked try is NB2 | $0.12 | 23–28 s |
-| `fal-ai/nano-banana-pro` | every ladder prompt; retries and fixes when the picked try is Pro | $0.15 | 30–56 s |
+| `google/nano-banana-3` | default: every ladder prompt, retry and fix | 1K $0.12 · 2K $0.18 · 4K $0.30 · 8K $0.60 | 2K and 4K ≈ 40 s · 8K ≈ 90 s |
+| `fal-ai/nano-banana-2` | fallback when a Nano Banana 3 job fails or the model is not listed | 2K $0.12 | 23–28 s |
 
-The ladder runs on both: 3 × $0.12 + 3 × $0.15 ≈ $0.81 per edit before retries. Why both: which
-model suits an edit is not known in advance. On small edits (3 images × 4 prompt forms) NB2 did at
-least as well as Pro and Pro made the larger unrequested changes (reframing, extra objects); on a
-whole-image render of a viewport capture Pro gave more realistic planting and people but drifted
-more in geometry (roof, shadows). GPT Image 2 is not used: Rook's tool fails on fal async jobs for
-it.
+Why Nano Banana 3: on the same edit and prompt (remove pots, dark terrazzo floor with an inlay
+pattern) it made every change NB2 and Pro had missed, changed the untouched regions least (drift
+under 2.5 % against up to 4.3 %) and kept small wall text readable, which broke in all 16 earlier
+NB2/Pro outputs. One test case so far, and Rook marks the model experimental.
+
+Not used: GPT Image 2 Edit and GPT Image 2.6 Flare/Sunburst. In the same test they returned
+1088 px images, garbled the text and lost or lightened the floor pattern.
+
+## Resolution
+Pick the smallest tier whose output's long side reaches the input's long side, so the edit
+comes back at the input's size instead of half of it:
+
+| Input's long side | Tier | Output, 16:9 example |
+|---|---|---|
+| up to 2720 px | `2K` | 2720 × 1530 |
+| up to 5440 px | `4K` | 5440 × 3060 |
+| larger | `8K` | 10880 × 6120, a PNG of about 150 MB |
+
+Small wall text stayed readable at all three tiers in testing.
+
+`1K` only when the user asks for a quick look. The ladder runs at the chosen tier: a try judged at
+a lower tier can come out differently at a higher one.
 
 ## The call
-Check Rook first (`rhino_ping`). Call `rhino_render_view` (if hidden, find it with
-`rook_tools_search`):
+Check Rook first (`rhino_ping`); pass `port` on every call when several Rhino windows are open.
+
+1. **Import** the prepared `input.jpg` (from `scripts/prep_input.py`) and any references with
+   `rhino_vision_import_image`; keep each `artifact_id`.
+2. **Estimate** with `rhino_image_estimate`, then **submit** with `rhino_generate_image`; same
+   arguments in both:
 
 | Argument | Value |
 |---|---|
-| `input_image_path` | absolute path of the prepared `input.jpg` (from `scripts/prep_input.py`) |
-| `prompt` | the prompt as shown to the user, word for word |
-| `model` | `fal-ai/nano-banana-2` (or `-pro`) |
-| `resolution` | `2K` (default); `1K` for a quick look; `4K` only if the user asks |
-| `aspect_ratio` | the input's ratio, e.g. `16:9`, or `auto`; never `match_input_image` |
-| `reference_image_paths` | prepared reference images, at most 8 |
-| `port` | the Rhino instance from `rhino_ping`; needed when several Rhino windows are open (the call is refused without it) |
+| `model` | `google/nano-banana-3` |
+| `operation` | `image_to_image` |
+| `media` | `{semantic_role: "primary_image", artifact_id, artifact_role: "image"}`, then one `reference_image` entry per reference |
+| `prompt` | the prompt as shown to the user, each line break replaced by a space |
+| `resolution` | per Resolution above |
+| `aspect_ratio` | the input's ratio, e.g. `16:9`, or `auto` |
+| `quote_fingerprint`, `max_estimated_cost_usd` | from the estimate (submit only) |
 
-Copy the result into the work folder as `try-NN-<rung>-<model>.png` (ladder) or
-`try-NN-<model>.png` (retries), model `nb2` or `pro`. Rook also keeps every result and its prompt
-in `%APPDATA%\Rook\artifacts\`.
+3. **Wait** by calling `rhino_image_result` with the `job_id`: it answers "not complete" until the
+   image is ready, then gives `result_artifact_id`. Do not wait with `rhino_image_status`: it
+   returns the whole request, several KB, on every call.
+4. **Copy** `%APPDATA%\Rook\artifacts\<yyyy-mm-dd>\<result_artifact_id>\image.png` into the work
+   folder as `try-NN-<rung>-nb3.png` (ladder) or `try-NN-nb3.png` (retries).
+
+Fallback to NB2: `rhino_render_view` (if hidden, find it with `rook_tools_search`) with
+`input_image_path` = the prepared `input.jpg`, `model` `fal-ai/nano-banana-2`, `resolution` `2K`,
+`aspect_ratio` as above (never `match_input_image`), `reference_image_paths` at most 8, `port`.
+Label the try `nb2`; its output comes back at about half the width of a large input.
 
 ## Limits
-- Rook: 10 MB per image, 15 MB for input + references together, prompt up to 16 KB.
-  `prep_input.py` handles the sizes.
-- Rook does not expose seed, number of outputs or output format, though fal supports them.
-- Outputs come back smaller than large inputs: 5000 px wide in, 2752 px out at 2K. Small text
-  and fine detail do not survive the redraw.
+- A prompt with line breaks is refused ("control characters"): send it as one line.
+- Nano Banana 3: 30 MB per image, 13 references, prompt up to 8000 characters. `prep_input.py`
+  keeps images within NB2's tighter limits (10 MB each, 15 MB together, 8 references), which
+  serve both.
+- The quoted price is a confirmed maximum; fal bills by tokens, so the charge is often lower.
