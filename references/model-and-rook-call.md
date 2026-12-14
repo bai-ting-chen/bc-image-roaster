@@ -57,6 +57,7 @@ Check Rook first (`rhino_ping`); pass `port` on every call when several Rhino wi
 | `media` | `{semantic_role: "primary_image", artifact_id, artifact_role: "image"}`, then one `reference_image` entry per reference | same, at most 8 references |
 | `prompt` | the prompt as shown to the user, each line break replaced by a space | same |
 | size | `resolution` per Resolution above; `aspect_ratio` the input's ratio, e.g. `16:9`, or `auto` | `options`: `{image_size: "auto", quality: "high"}` |
+| reasoning | `options`: `{thinking_level: "high"}` on every call: it keeps repeated elements consistent (lit windows on a facade stay evenly bright instead of going dark at random); same price (checked 261214) | — |
 | `quote_fingerprint`, `max_estimated_cost_usd` | from the estimate (submit only) | same |
 
 3. **Wait** by calling `rhino_image_result` with the `job_id`: it answers "not complete" until the

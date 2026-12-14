@@ -67,6 +67,7 @@ edits).
 | model | ladder: `google/nano-banana-3` and `openai/gpt-image-2.6/flare`; retries and fixes: the picked try's model | model-and-rook-call.md |
 | resolution | NB3: the smallest tier (`2K`, `4K`, `8K`) at least as large as the input; GPT: `image_size` `auto` | model-and-rook-call.md |
 | aspect_ratio | the input's ratio, or `auto` | model-and-rook-call.md |
+| thinking_level | NB3: `high` | model-and-rook-call.md |
 | prompt ladder | 3 prompts (simple, structured, detailed) × 2 models = 6 tries | steps 3–4 |
 | retry cap | 5 tries after the ladder | step 6 |
 | drift review threshold | 3 % per region | result-check-and-retry.md |
