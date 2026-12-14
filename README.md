@@ -2,7 +2,7 @@
 
 > **AI agents:** the skill is defined in [SKILL.md](SKILL.md); this page only covers installation.
 
-Quick AI edits of renders, captures and photos with Nano Banana 3 through Rook: precise
+Quick AI edits of renders, captures and photos with Nano Banana 3 and GPT Image 2.6 through Rook: precise
 edit prompts from rough requests, then a check and retry loop.
 
 Install the skill:

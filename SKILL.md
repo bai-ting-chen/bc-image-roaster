@@ -1,9 +1,9 @@
 ---
 name: bc-image-roaster
 description: >-
-  Quick AI edits of an existing image (render, viewport capture or photo) with Nano Banana 3
-  through Rook: turns the user's rough request into three edit prompts from simple to detailed,
-  runs each at the input's own size, checks the three results for the change and for drift, puts
+  Quick AI edits of an existing image (render, viewport capture or photo) with Nano Banana 3 and
+  GPT Image 2.6 through Rook: turns the user's rough request into three edit prompts from simple to
+  detailed, runs each on both models, checks the six results for the change and for drift, puts
   them on one compare sheet with a recommendation for the user to pick, and retries from the pick. Use
   whenever the user wants to change something in an image (swap or remove an object, change a material, planting, sky,
   light or season, add people), asks to "roast", touch up or AI-edit a picture, or hands over an
@@ -18,8 +18,8 @@ rough English (not their first language). No compositing or masking: drift is fo
 checking and retries. Read the reference named in the step you are in.
 
 ## Prerequisites
-- Rook 1.9.0 or later connected (`rhino_ping` returns pong); `google/nano-banana-3` listed by
-  `rhino_image_models`.
+- Rook 1.9.0 or later connected (`rhino_ping` returns pong); `google/nano-banana-3` and
+  `openai/gpt-image-2.6/flare` listed by `rhino_image_models`.
 - Python 3.11 with Pillow (no numpy needed) for the scripts.
 - The input image on disk; any reference image (an object to insert) on disk too.
 
@@ -35,19 +35,20 @@ checking and retries. Read the reference named in the step you are in.
    wordings: what differs is how much the words control, so the sheet shows which level this edit
    needs. Show the three prompts as they will be sent, with one plain-English line each on what it
    adds; warn when the image holds small text.
-4. **Run** each of the three prompts on `google/nano-banana-3`: three calls through Rook on the
-   prepared input, with the defaults under Parameters →
+4. **Run** each of the three prompts on both `google/nano-banana-3` and
+   `openai/gpt-image-2.6/flare`: six calls through Rook on the prepared input, with the defaults
+   under Parameters →
    [model-and-rook-call.md](references/model-and-rook-call.md).
-5. **Check and recommend:** check each of the three tries, the change and the preservation
+5. **Check and recommend:** check each of the six tries, the change and the preservation
    separately, from full-size crops against the inventory; the drift number only says where to
-   look. Put the input and the three tries on one compare sheet, then recommend one with its reasons
+   look. Put the input and the six tries on one compare sheet, then recommend one with its reasons
    and name what each got wrong → [result-check-and-retry.md](references/result-check-and-retry.md).
    Stop here: the user reviews the sheet and picks.
 6. **Retry** only from the try the user picked, when it still needs fixing. Keep a list of the
    parts that already pass; a retry that makes one of them worse fails. One or two local parts
    wrong: fix them on the best try with a short local prompt. Whole image wrong: name the
-   failure, change one thing in the prompt, retry from the original. When to stop and ask the
-   user →
+   failure, change one thing in the prompt, retry from the original. Retries run on the picked
+   try's model. When to stop and ask the user →
    [result-check-and-retry.md](references/result-check-and-retry.md) › Protect what passed.
 7. **Deliver** the chosen image, the compare sheet of the input and every try, and one line per
    try; then delete prepared copies and crops.
@@ -63,10 +64,10 @@ edits).
 ## Parameters
 | Parameter | Default | Where |
 |---|---|---|
-| model | `google/nano-banana-3`; `fal-ai/nano-banana-2` only when an NB3 job fails | model-and-rook-call.md |
-| resolution | the smallest tier (`2K`, `4K`, `8K`) at least as large as the input | model-and-rook-call.md |
+| model | ladder: `google/nano-banana-3` and `openai/gpt-image-2.6/flare`; retries and fixes: the picked try's model | model-and-rook-call.md |
+| resolution | NB3: the smallest tier (`2K`, `4K`, `8K`) at least as large as the input; GPT: `image_size` `auto` | model-and-rook-call.md |
 | aspect_ratio | the input's ratio, or `auto` | model-and-rook-call.md |
-| prompt ladder | 3 prompts (simple, structured, detailed) = 3 tries | steps 3–4 |
+| prompt ladder | 3 prompts (simple, structured, detailed) × 2 models = 6 tries | steps 3–4 |
 | retry cap | 5 tries after the ladder | step 6 |
 | drift review threshold | 3 % per region | result-check-and-retry.md |
 
@@ -85,7 +86,8 @@ Run a script with `python -I <skill>/scripts/<name>.py --help` for its arguments
 ## Example output
 A work folder `<yymmdd>-<short-name>/` inside the folder that holds the input image, so the tries sit
 next to the image they came from. It holds the ladder `try-01-simple-nb3.png`,
-`try-02-structured-nb3.png`, `try-03-detailed-nb3.png`, any retries `try-04-nb3.png` …,
+`try-02-simple-gpt.png`, `try-03-structured-nb3.png`, `try-04-structured-gpt.png`,
+`try-05-detailed-nb3.png`, `try-06-detailed-gpt.png`, any retries `try-07-<model>.png` …,
 `sheet.jpg` (input and every try side by side, each labelled with rung, model and verdict) and
 `log.md` (request, inventory, each prompt, each check, the recommendation, the user's pick).
 
