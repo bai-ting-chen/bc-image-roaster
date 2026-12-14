@@ -88,6 +88,10 @@ Running all three shows which level this edit needs.
     gave a different sun direction in each of six tries of the same edit. When the input already
     has sun, the direction goes in the Keep line instead ("keep the sun direction and every
     shadow as they are").
+19. **A whole-image pass names what is empty.** Any pass that redraws the whole image, an upscale
+    to a larger tier included, needs the full Keep list, and open or empty areas in it as empty
+    ("the open terrace under the roof stays open: no planting, no walls"). Asking for trees
+    "near" an open area once filled the area with them.
 
 ## Failure → prompt fix
 

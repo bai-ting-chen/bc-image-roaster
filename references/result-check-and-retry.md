@@ -26,6 +26,10 @@ changed is not a pass just because it drifted little.
      ([scene-inventory.md](scene-inventory.md)), checked in crops of the whole image, not only
      around the changed parts;
    - every part on the passed list (below) still as good as in the best try;
+   - a dark or uneven patch: crop the input at the same place first. The models deepen small tone
+     differences (a strip 10 % darker in the input came back 35 % darker), so a faint dip in the
+     input is not a fault of the input: fix it in the prompt by naming the place ("the centre
+     window of every floor glows as brightly as its neighbours");
    - text: readable and spelled as before, or flagged to the user.
 5. Write the verdict and the failure name (from the table in [prompt-writing.md](prompt-writing.md)) to
    `log.md`.
