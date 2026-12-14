@@ -67,3 +67,6 @@ Label the try `nb2`; its output comes back at about half the width of a large in
   keeps images within NB2's tighter limits (10 MB each, 15 MB together, 8 references), which
   serve both.
 - The quoted price is a confirmed maximum; fal bills by tokens, so the charge is often lower.
+- Rook uploads about three jobs at once. A further submit is refused with "Source preparation
+  capacity is busy" (retryable): submit it again after an earlier job finishes. A job still
+  running when Rhino closes is lost; submit it again.
