@@ -17,6 +17,19 @@ Light, fast edits on top of an existing image. The core is the prompt, because t
 rough English (not their first language). No compositing or masking: drift is fought with wording,
 checking and retries. Read the reference named in the step you are in.
 
+## Hard rule: the original goes in, once per prompt
+Every AI edit takes the whole, untouched original image as its primary image and passes it through
+the model once. When the result is not right, change only the prompt and send the original again.
+
+- Never send an AI result back in, whole or cropped, for any reason: not for a small local fix, a
+  follow-up, or an upscale.
+- Never crop a part, edit it and lay it over the image.
+- Only the user can lift this, by asking for it in that request.
+
+Why: every pass redraws the whole picture a little. Passes on top of passes drift away from the
+original and build up an over-processed look that cannot be taken out again. With one pass, every
+result is one step from the original, however many rounds it took to get the prompt right.
+
 ## Prerequisites
 - Rook 1.9.0 or later connected (`rhino_ping` returns pong); `google/nano-banana-3` and
   `openai/gpt-image-2.6/flare` listed by `rhino_image_models`.
@@ -44,11 +57,10 @@ checking and retries. Read the reference named in the step you are in.
    look. Put the input and the six tries on one compare sheet, then recommend one with its reasons
    and name what each got wrong → [result-check-and-retry.md](references/result-check-and-retry.md).
    Stop here: the user reviews the sheet and picks.
-6. **Retry** only from the try the user picked, when it still needs fixing. Keep a list of the
-   parts that already pass; a retry that makes one of them worse fails. One or two local parts
-   wrong: fix them on the best try with a short local prompt. Whole image wrong: name the
-   failure, change one thing in the prompt, retry from the original. Retries run on the picked
-   try's model. When to stop and ask the user →
+6. **Retry** by changing the prompt only (Hard rule), starting from the wording of the try the user
+   picked. Name each failure, fold its fix into the prompt, send the original once, check. Keep a
+   list of the parts that already pass, so the new prompt still protects them. Retries run on the
+   picked try's model. When to stop and ask the user →
    [result-check-and-retry.md](references/result-check-and-retry.md) › Protect what passed.
 7. **Deliver** the chosen image, the compare sheet of the input and every try, and one line per
    try; then delete prepared copies and crops.
@@ -56,15 +68,13 @@ checking and retries. Read the reference named in the step you are in.
 A prompt the user hands in: it takes the simple rung as given; write the structured and detailed
 rungs from it in steps 1–3, show all three, then run them unless the user said not to.
 
-A follow-up edit on an accepted image: a local change runs on the accepted image (as a fix on the
-best try); a change to the whole image starts again from the original with the new change merged
-into one prompt ([result-check-and-retry.md](references/result-check-and-retry.md) › Follow-up
-edits).
+A follow-up edit, small or large, is one more Change line in the same prompt, run on the original
+(Hard rule).
 
 ## Parameters
 | Parameter | Default | Where |
 |---|---|---|
-| model | ladder: `google/nano-banana-3` and `openai/gpt-image-2.6/flare`; retries and fixes: the picked try's model | model-and-rook-call.md |
+| model | ladder: `google/nano-banana-3` and `openai/gpt-image-2.6/flare`; retries: the picked try's model | model-and-rook-call.md |
 | resolution | NB3: the smallest tier (`2K`, `4K`, `8K`) at least as large as the input; GPT: `image_size` `auto` | model-and-rook-call.md |
 | aspect_ratio | the input's ratio, or `auto` | model-and-rook-call.md |
 | thinking_level | NB3: `high` | model-and-rook-call.md |

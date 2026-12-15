@@ -43,8 +43,8 @@ come out wrong in the next; in testing, three of five retries broke parts an ear
 - **Regression fails a try:** a retry that fixes its target but makes a passed part worse fails.
   Compare those parts in crops against the best try, not only against the original.
 - **Stop on regression:** after two retries in a row that are worse than the best try, stop and
-  offer the best try with a fix on it (below), even under the retry cap. At the retry cap, ask
-  the user.
+  show the user the best try with what is still wrong in it, even under the retry cap. At the retry
+  cap, ask the user. Do not repair the best try with another AI pass (SKILL.md › Hard rule).
 
 ## Recommend one from the ladder
 After the six ladder tries are checked:
@@ -63,39 +63,19 @@ After the six ladder tries are checked:
 
 ## Pass, retry, escalate
 - **Pass:** the picked try holds all lines, or the user takes it as it is → deliver.
-- **Fail on one or two local parts** (a figure, an object, one material): fix on the best try (below).
-- **Fail on the whole image** (wrong light, wrong style, many parts): retry from the picked try's
-  prompt on the original; look up the failure in [prompt-writing.md](prompt-writing.md) ›
-  Failure → prompt fix. Retries run one prompt at a time.
+- **Fail, one local part or the whole image:** revise the picked try's prompt and send the original
+  again (SKILL.md › Hard rule); look up the failure in [prompt-writing.md](prompt-writing.md) ›
+  Failure → prompt fix. One revised prompt, one run, then check.
 - **Model for retries:** the picked try's model. Switch to the other model, without asking, when
   the same part failed twice after prompt fixes. Name the model in the sheet label and the log,
   and tell the user which part kept failing.
 - **Exact tones:** a number like "15 % lighter" is not reached; the model lands near "lighter"
   (asked 1.15, measured 1.7–2.0 on four tries). Say this before running, describe the tone in words
   ("one shade lighter, almost the same colour"), and when the user needs the exact value, offer a
-  fix on the accepted image or a tone fix in an image editor.
+  tone fix in an image editor.
 - **Small text:** NB2 and Pro garbled it in 16 of 16 runs and GPT Image 2.6 in its one test;
   Nano Banana 3 kept it readable in the one test so far. Check every visible text in a crop. Do not retry for broken text; tell the user
   which text broke, they fix it outside this skill.
-
-## Fix on the best try
-When the best try is right except for one or two local parts, edit that try instead of redrawing
-from the original. A local edit on a good result keeps what passed; a full retry rolls everything
-again.
-- Input: the best try as the primary image, no reference images unless the fix needs one.
-- Prompt: the light-edit form, one Change line per part, then "Keep everything else in the image
-  exactly as it is: the camera, the light and shadows, every material and object." No scene
-  description: the long prompt is what invites the redraw.
-- Check against the best try first: `compare.py <best try> <fix>` should flag only the regions
-  of the fixed parts; then the geometry and passed list against the original.
-- One fix step per round. A fix on a fix drifts like any chain; a second round starts from the
-  best try again with all the fixes in one prompt.
-
-## Follow-up edits
-A local follow-up (one object, one person, one material) runs on the accepted image, the same way
-as a fix on the best try. A follow-up that changes the whole image (light, season, style) starts
-again from the original with the new change added to the edit spec as one more Change line: a
-whole-image redraw chained on an earlier result drifts further from the original with every step.
 
 ## Deliver
 Rebuild the sheet with `sheet.py` when retries were added (input, the ladder, every retry), labels

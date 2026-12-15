@@ -88,10 +88,10 @@ Running all three shows which level this edit needs.
     gave a different sun direction in each of six tries of the same edit. When the input already
     has sun, the direction goes in the Keep line instead ("keep the sun direction and every
     shadow as they are").
-19. **A whole-image pass names what is empty.** Any pass that redraws the whole image, an upscale
-    to a larger tier included, needs the full Keep list, and open or empty areas in it as empty
-    ("the open terrace under the roof stays open: no planting, no walls"). Asking for trees
-    "near" an open area once filled the area with them.
+19. **A whole-image pass names what is empty.** Every pass redraws the whole image, so it
+    needs the full Keep list, and open or empty areas in it as empty ("the open terrace under the
+    roof stays open: no planting, no walls"). Asking for trees "near" an open area once filled the
+    area with them.
 
 ## Failure → prompt fix
 
@@ -115,6 +115,8 @@ Running all three shows which level this edit needs.
 | Part of a named surface left unchanged (stone bands, inlay) | list every part of the surface in the Change line (rule 14) |
 | Pattern of a surface lost, inverted or kept in the old material | give each part its own new finish (material map, rule 15) |
 | Content copied from a reference image (a view, cameras, signs) | name each item not to copy ("no sea view through the doors, no security cameras"); "do not copy objects" alone did not hold |
+| Small removals or blank surfaces ignored in a long prompt (signs, lettering), three runs in a row | shorten the whole prompt to about a third, one short sentence per subject, and describe the result ("the signal arms are bare and carry only traffic lights") instead of describing the thing to remove |
+| Removed object keeps coming back | check the reference images: one that shows the same object brings it back; drop or replace it |
 | Larger sign text garbled | quote the sign text exactly in Keep; this saved a name sign once. Tiny text still breaks: tell the user (see result-check-and-retry.md) |
 
 When a new failure and a fix that worked turn up, add a row here.

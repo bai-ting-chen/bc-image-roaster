@@ -6,8 +6,8 @@ not from this page.
 ## Which model
 | Model id | Use | Max price per try | Time per call |
 |---|---|---:|---:|
-| `google/nano-banana-3` | every ladder prompt; retries and fixes when the picked try is NB3 | 1K $0.12 · 2K $0.18 · 4K $0.30 · 8K $0.60 | 2K and 4K ≈ 40 s · 8K ≈ 90 s |
-| `openai/gpt-image-2.6/flare` | every ladder prompt; retries and fixes when the picked try is GPT | high quality $0.55 | under 2 min |
+| `google/nano-banana-3` | every ladder prompt; retries when the picked try is NB3 | 1K $0.12 · 2K $0.18 · 4K $0.30 · 8K $0.60 | 2K and 4K ≈ 40 s · 8K ≈ 90 s |
+| `openai/gpt-image-2.6/flare` | every ladder prompt; retries when the picked try is GPT | high quality $0.55 | under 2 min |
 | `fal-ai/nano-banana-2` | fallback when a Nano Banana 3 job fails or the model is not listed | 2K $0.12 | 23–28 s |
 
 The ladder runs on both: at 4K about 3 × $0.30 + 3 × $0.55 ≈ $2.55 at most per edit, before
