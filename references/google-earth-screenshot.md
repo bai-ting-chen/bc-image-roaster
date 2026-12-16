@@ -1,0 +1,145 @@
+# Google Earth screenshot roaster: from a 3D screenshot to a photograph
+
+A Google Earth 3D screenshot is a scan: melted facades, lumpy trees, garbled signs. Turning it into
+a photograph is one whole-image pass by the normal workflow, plus a second method for its trees:
+tile, mask, composite. Tested on two views (an open landscape with tree belts, a street view) on
+Nano Banana 3, checked 2026-12-16. Say so when the user expects it to be automatic.
+
+## Why trees need their own method
+- **Nano Banana 3 draws at 2K and enlarges the rest** ([model-and-rook-call.md](model-and-rook-call.md)
+  › Resolution). In an 8K result a tree 600 px wide was drawn 200 px wide; its leaves are what the
+  enlargement makes up: soft, oily, no twigs. No wording and no tree photo changes that, because
+  neither reaches the enlargement.
+- **Size on the picture decides the leaf detail.** The same far tree row was soft in every
+  whole-image run and sharp in every tile, also with the prompt cut to "the trees are natural
+  green trees" and no tree photo.
+- **Being free of the scan's shape is needed, but not enough.** Trees that trace the scan's lumps
+  are the worst case, and whether the model traces them is chance (two of five runs of one prompt).
+- **Description and tree photos decide the species, not the sharpness.** Without them a eucalyptus
+  row came back as ordinary broadleaf trees, just as sharp.
+- **Leaf size follows the drawn size, not the words.** The model draws leaves at about one size in
+  pixels. Far trees with coarse or streaky leaves are fixed by drawing a smaller crop larger and
+  reducing it (step 3), not by describing them as far.
+
+A real aerial photo at this scale shows clumps of leaves, dark gaps, limbs and a ragged outline,
+not single leaves. That is the goal.
+
+## The whole-image pass
+It gives light, sky, buildings, ground and framing. It follows the normal workflow (SKILL.md)
+with these differences:
+- **Model and tries:** Nano Banana 3 only, the structured prompt run twice. GPT Image returns
+  about 1088 px and moved the framing in two of three tries; and which trees get traced is chance,
+  so two runs of one prompt show more than three wordings. $0.60 at most per run. The try the
+  user picks is the `base` of the tree step.
+- **Input:** the screenshot at 5440 px wide. At full size the model copies the scan's defects.
+- **Output:** `8K`, not the tier the Resolution table gives for a 5440 px input: the finished
+  picture has the screenshot's own size, and the tiles are cut at that size.
+- **Opening:** "Turn the first image, a Google Earth 3D capture, into a sharp real aerial photograph
+  of the same place, with every melted surface rebuilt straight and clean."
+- **Each tree cluster gets one sentence** with its build ("layered branches carrying tufts of long
+  needles, with dark gaps between the branch layers"), also when tiles will replace it: the tiles
+  go over these trees, and a tree drawn with a real shape gives a cleaner edge than a traced lump.
+- **Broken scan fragments of a tree:** describe a full, healthy tree, or "removed: open ground".
+  Described as a thin tree, the model copies the fragments.
+- **Text:** the scan's text comes back garbled. Unless the user wants a sign kept, end with "Every
+  facade, rooftop sign, shop front, street sign, vehicle, banner and road surface is plain and
+  blank, without letters, numbers or logos." A sign to keep is quoted exactly instead
+  ([prompt-writing.md](prompt-writing.md) rule 11) and checked in a crop.
+
+## Trees: tile, mask, composite
+Use it whenever the screenshot has trees. Every tile is cut from the untouched screenshot and passes
+the model once. Two kinds of AI result pass the model once more, only for an outline that is used
+as a mask: a finished tile, and a crop of the whole-image pass around a tree that stays (step 5).
+Nothing else of an AI result goes back in (SKILL.md › Hard rule).
+
+1. **Choose the clusters.** Look at each tree cluster of the whole-image pass at 100 %. Clusters
+   that are soft, oily or traced get tiles. A cluster that already shows separate leaves or fronds
+   stays: trees close to the camera are drawn large enough in the whole-image pass, and a tile
+   there only risks broken trunks. Tell the user which clusters stay and why.
+2. **Cut tiles** from the screenshot at its full size, never from an AI result:
+   `scripts/cut_tiles.py screenshot.jpg tiles/ --top <row>`. A tile is 2720 x 1530 px, the size
+   Nano Banana 3 draws at 2K, so one drawn pixel is one final pixel. Tiles in a row overlap by
+   about 900 px; the blend needs that width to cut between crowns. A tree taller than a tile gets
+   an upright one: `--box <left> <top> 1530 2720 --name <tree>`, run at ratio 9:16.
+   The script prints each tile's `left` and `top` for `blend.json`. They are in the finished
+   picture's pixels: the screenshot's, plus the rows of sky the whole-image pass got on top to
+   reach a ratio the model offers (`--rows-added-on-top`). `size_px` in `blend.json` is that same
+   size: screenshot width, screenshot height plus those rows.
+3. **Run each tile** on `google/nano-banana-3`: resolution `2K`, the tile's ratio, thinking high,
+   the same light references as the whole-image pass, plus the tree photos of that tile. Prompt,
+   one line (a different sentence for the same species in two tiles gives two species):
+
+   ```text
+   Turn the first image, a crop of a Google Earth 3D capture, into a sharp real telephoto photograph of the same place, with every melted surface rebuilt straight and clean. Images two and three show the time of day and light only: <the light of the whole-image pass>.
+   Images four and five show the real trees only: <what each photo shows>.
+   The trees in the first image are a failed 3D scan, lumpy shells with flat facets; keep only where each tree stands, its height and its outline, and rebuild each one as a real tree, with separate leaves, twigs and branches visible.
+   <One sentence per cluster: where, species, trunk, branch build, leaf colour; "every tree in full green leaf, none bare or brown".>
+   <One sentence for the ground between and under the trees, one for the buildings behind.>
+   Keep the camera, framing and crop exactly, and the position, outline and height of every building and tree. Every surface is plain and blank, without letters, numbers or logos. Add nothing else.
+   ```
+
+   - **Far trees with coarse or streaky leaves:** cut a crop of half the size around them
+     (`cut_tiles.py ... --box <left> <top> 1360 765 --name <cluster>`), run it at `2K` (twice the final size) and
+     list it under `patches` with `"drawn_scale": 2` and the printed `left` and `top`.
+   - **A sign the user wants kept:** quote it in every tile that shows it, in place of "plain and
+     blank" for that surface; it can show through the gaps between trunks.
+   - **Dark ground between far trunks:** name it ("dark bare earth, a low clipped hedge and
+     straight dark trunks, nothing else between the trunks"), or the scan's shards stay there.
+4. **Outline each finished tile** on `google/nano-banana-3/segment`: resolution `2K`, the tile's
+   ratio, `placement` `original`, thinking high. It returns the trees on a transparent background,
+   exactly in place; only the transparency is used.
+   - Belt: "Every tree, palm and shrub in the picture, with crowns, fronds, limbs and trunks down
+     to the ground or to the roof they stand behind. Nothing else: no lawn, no roads, no cars, no
+     buildings, no hills, no sky."
+   - One tree: "The one large tree in the foreground that stands beside the path: its whole crown
+     with every leaf and twig at the outline, and its trunk down to the ground. Nothing else: no
+     lawn, no path, no trees behind it."
+5. **Blend:** write `blend.json` (its fields are listed at the top of
+   `scripts/blend_tree_tiles.py`) and run `scripts/blend_tree_tiles.py blend.json result.jpg`.
+   It cuts neighbouring tiles along the path where they differ least, matches their colours to
+   the whole-image pass and blends in frequency bands, so no joint is blurred. What it takes from
+   a tile: the trees inside their outline, the openings between trunks and limbs up to
+   `trunk_gap_px`, and what the tile shows where a soft old tree stuck out beside the new one,
+   up to `old_tree_reach_px`. Everything else stays that of the whole-image pass; within about
+   60 px of the trees its tone is evened towards the tile's.
+
+   | Scene | `trunk_gap_px` | `old_tree_reach_px` | `new_tree_reach_px` |
+   |---|---|---|---|
+   | Trees before ground and sky (park, landscape) | 61 | 60 | leave out |
+   | Street: cars, lamps and facades between and before the trees | 9 | 20 | 25 |
+
+   - **A good tree of the whole-image pass in front of a belt** (step 1 let it stay): resize the
+     whole-image pass to the finished picture's size and cut a 2720 x 1530 or 1530 x 2720 crop
+     around the tree (`cut_tiles.py <resized pass> ... --box`), so its `2K` outline has the
+     crop's own size. Outline that crop (step 4) and list it under `single_trees`. The belts go in first, then the tree is laid
+     back over them. This and the tiles are the only AI results that go to the segment model.
+   - **Belt tiles** are landscape tiles of one row. Any other tile (upright, double size, a
+     second row) goes under `patches` or, for one tree, `single_trees`.
+   - **A cluster whose tile does not fit** (its trees cover a building that stands before them):
+     `leave_out`, and tell the user.
+6. **Check at 100 %:** along each cut between tiles, the tree tops against buildings and sky, the
+   ground between trunks, lamp posts and signals in front of crowns, the same species on both sides
+   of a cut, and every sign in the tiles' reach for garbled text. A fault inside one tile is fixed
+   by running that tile again from the screenshot with one more sentence, never by a pass over
+   the result.
+7. **Log** every tile prompt, each tile's place and the blend settings in `log.md`, so one tile can
+   be run again later.
+
+Python needs numpy and OpenCV besides Pillow for the blend scripts.
+
+| Step | Cost, quoted maximum | Time |
+|---|---|---|
+| Whole-image pass, 8K | $0.60 per run, two runs | 2 to 4 min each |
+| Tile, 2K | $0.18; four to five per view | about 1 min |
+| Outline, 2K | $0.18 per tile | about 1 min |
+| Blend | free | 1 to 2 min |
+
+## Limits
+- **Tiles do not know each other:** a cut hides the border between two tiles, not a change of
+  species or of tone across it.
+- **Where an old tree was larger than the new one,** tile ground fills the rest and can show as a
+  faint patch.
+- **A single tree** is laid on the whole-image pass's ground without its own earth ring or shade.
+- **Streets are a choice per cluster,** not automatic: trees of middle size in the picture gain
+  most, the nearest ones little, trees behind buildings can fail.
+- What the tiles do not cover stays as the whole-image pass drew it.

@@ -7,36 +7,65 @@ description: >-
   them on one compare sheet with a recommendation for the user to pick, and retries from the pick. Use
   whenever the user wants to change something in an image (swap or remove an object, change a material, planting, sky,
   light or season, add people), asks to "roast", touch up or AI-edit a picture, or hands over an
-  image-edit prompt to tighten, even if they do not name the skill or the model.
+  image-edit prompt to tighten, even if they do not name the skill or the model. Also the way to turn a
+  Google Earth 3D screenshot or capture into a photograph (a photographic background for a render or
+  collage), also when the trees of such a picture came out oily, blurry or without leaves at full
+  zoom: one whole-image pass, then its trees by tiles, masks and compositing.
 ---
 <!-- bc-image-roaster-skill-loaded-marker -->
 
 # bc-image-roaster
 
 Light, fast edits on top of an existing image. The core is the prompt, because the user writes
-rough English (not their first language). No compositing or masking: drift is fought with wording,
-checking and retries. Read the reference named in the step you are in.
+rough English (not their first language). By default no compositing or masking: drift is fought
+with wording, checking and retries. The one exception is the trees of a Google Earth screenshot.
+Read the reference named in the step you are in.
 
 ## Hard rule: the original goes in, once per prompt
-Every AI edit takes the whole, untouched original image as its primary image and passes it through
+This is the default for every edit. Every AI edit takes the whole, untouched original image as its primary image and passes it through
 the model once. When the result is not right, change only the prompt and send the original again.
 
 - Never send an AI result back in, whole or cropped, for any reason: not for a small local fix, a
   follow-up, or an upscale.
 - Never crop a part, edit it and lay it over the image.
-- Only the user can lift this, by asking for it in that request.
+- Only the user can lift this, by asking for it in that request. One case is lifted for good:
+  the exception below.
 
 Why: every pass redraws the whole picture a little. Passes on top of passes drift away from the
 original and build up an over-processed look that cannot be taken out again. With one pass, every
 result is one step from the original, however many rounds it took to get the prompt right.
 
+### The exception: trees in a Google Earth screenshot
+It covers Google Earth 3D screenshots only; a soft tree in a render or a photo is still a
+one-pass edit. Whenever such a screenshot has trees, make its trees by tile, mask and composite,
+not by the whole-image pass alone (its first step leaves a cluster that is already sharp at
+100 % as it is) → [google-earth-screenshot.md](references/google-earth-screenshot.md).
+Why: Nano Banana 3 draws at 2K and only enlarges to 4K and 8K, so trees come out soft and oily in
+any whole-image pass, whatever the prompt; drawn as tiles at full pixel size they get real
+leaves and twigs.
+
+The rule's purpose holds inside the exception:
+- Every tile is cut from the untouched screenshot and passes the model once. A tile that is not
+  right is run again from the screenshot with a changed prompt.
+- A finished tile passes the model once more only for its tree outline, which is used as a mask;
+  so may a crop of the whole-image pass around a tree that is to stay in front of the tiles. No
+  pixel of an outline pass enters the picture.
+- No pass ever changes, sharpens or repairs an AI result.
+- What is laid in is planting: trees, palms and shrubs, the openings between their trunks and
+  limbs, and what a tile shows where an old tree was larger. Never a building, vehicle, sign or
+  stretch of ground for its own sake.
+
 ## Prerequisites
 - Rook 1.9.0 or later connected (`rhino_ping` returns pong); `google/nano-banana-3` and
   `openai/gpt-image-2.6/flare` listed by `rhino_image_models`.
-- Python 3.11 with Pillow (no numpy needed) for the scripts.
+- Python 3.11 with Pillow (no numpy needed) for the scripts; numpy and OpenCV as well for the
+  tree scripts of a Google Earth screenshot, and `google/nano-banana-3/segment` listed.
 - The input image on disk; any reference image (an object to insert) on disk too.
 
 ## Workflow
+A Google Earth screenshot: read [google-earth-screenshot.md](references/google-earth-screenshot.md)
+first. Its whole-image pass runs by the steps below; its trees follow that page.
+
 1. **Read the image** at full size into a scene inventory: every target, look-alike and at-risk
    item, and the geometry a redraw could get wrong → [scene-inventory.md](references/scene-inventory.md).
 2. **Edit spec:** what changes, what stays, anchors for size and position. Take the user's words at
@@ -91,6 +120,7 @@ A follow-up edit, small or large, is one more Change line in the same prompt, ru
 | Model choice, input preparation, the Rook call | `references/model-and-rook-call.md` | `scripts/prep_input.py` |
 | Judging a try, recommending one, drift per region | `references/result-check-and-retry.md` | `scripts/compare.py` |
 | Compare sheet | `references/result-check-and-retry.md` | `scripts/sheet.py` |
+| Google Earth screenshot: whole-image pass, trees by tile, mask and composite | `references/google-earth-screenshot.md` | `scripts/cut_tiles.py`, `scripts/blend_tree_tiles.py` (uses `tile_seams.py`, `band_blend.py`, `tree_masks.py`, `image_files.py`) |
 
 Run a script with `python -I <skill>/scripts/<name>.py --help` for its arguments.
 

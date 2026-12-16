@@ -35,6 +35,14 @@ comes back at the input's size instead of half of it:
 
 Small wall text stayed readable at all three tiers in testing.
 
+**Only 1K and 2K are drawn.** 4K and 8K are a generative enlargement of the 2K drawing; the
+enlargement takes no prompt and no reference images (Google's launch post and prompting guide,
+2026-12-08). Buildings and large shapes survive it. Fine texture that was drawn small does not:
+foliage comes out soft and oily at full zoom, whatever the prompt says. The size at which
+something is drawn sets its detail: a 2720 x 1530 crop run at `2K` is drawn at one pixel per
+pixel, a 1360 x 765 crop at twice its size. For the trees of a Google Earth screenshot this is a
+method of its own → [google-earth-screenshot.md](google-earth-screenshot.md).
+
 `1K` only when the user asks for a quick look. The ladder runs at the chosen tier: a try judged at
 a lower tier can come out differently at a higher one.
 
@@ -71,6 +79,15 @@ Fallback to NB2: `rhino_render_view` (if hidden, find it with `rook_tools_search
 `input_image_path` = the prepared `input.jpg`, `model` `fal-ai/nano-banana-2`, `resolution` `2K`,
 `aspect_ratio` as above (never `match_input_image`), `reference_image_paths` at most 8, `port`.
 Label the try `nb2`; its output comes back at about half the width of a large input.
+
+## Outlines: `google/nano-banana-3/segment`
+Returns the named subject on a transparent background, in place; its transparency serves as a
+mask. Used only for the tree tiles of a Google Earth screenshot. Same import, estimate, submit and
+wait as above, with: `operation` `image_to_image`; `media` the primary image only; `prompt` what
+to cut out and what to leave ("... Nothing else: no lawn, no roads, no buildings, no sky.");
+`resolution` and `aspect_ratio` those of the image; `options`
+`{thinking_level: "high", placement: "original"}`. Priced as an edit of the same tier (2K $0.18
+at most). In testing the outline sat exactly on the source, leaf tips and trunks included.
 
 ## Limits
 - A prompt with line breaks is refused ("control characters"): send it as one line.

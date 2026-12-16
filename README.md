@@ -10,4 +10,5 @@ Install the skill:
 git clone https://github.com/bai-ting-chen/bc-image-roaster.git %USERPROFILE%\.claude\skills\bc-image-roaster
 ```
 
-Needs Rook (Rhino MCP) and Python 3.11 with Pillow. Start at [SKILL.md](SKILL.md).
+Needs Rook (Rhino MCP) and Python 3.11 with Pillow; numpy and OpenCV as well for the tree tiles of a
+Google Earth screenshot. Start at [SKILL.md](SKILL.md).
