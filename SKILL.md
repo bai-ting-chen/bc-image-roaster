@@ -38,8 +38,8 @@ result is one step from the original, however many rounds it took to get the pro
 ### The exception: trees in a Google Earth screenshot
 It covers Google Earth 3D screenshots only; a soft tree in a render or a photo is still a
 one-pass edit. Whenever such a screenshot has trees, make its trees by tile, mask and composite,
-not by the whole-image pass alone (its first step leaves a cluster that is already sharp at
-100 % as it is) → [google-earth-screenshot.md](references/google-earth-screenshot.md).
+not by the whole-image pass alone: every tree, also one that already looks sharp there (user,
+2026-12-16) → [google-earth-screenshot.md](references/google-earth-screenshot.md).
 Why: Nano Banana 3 draws at 2K and only enlarges to 4K and 8K, so trees come out soft and oily in
 any whole-image pass, whatever the prompt; drawn as tiles at full pixel size they get real
 leaves and twigs.
@@ -47,9 +47,8 @@ leaves and twigs.
 The rule's purpose holds inside the exception:
 - Every tile is cut from the untouched screenshot and passes the model once. A tile that is not
   right is run again from the screenshot with a changed prompt.
-- A finished tile passes the model once more only for its tree outline, which is used as a mask;
-  so may a crop of the whole-image pass around a tree that is to stay in front of the tiles. No
-  pixel of an outline pass enters the picture.
+- A finished tile passes the model once more only for its tree outline, which is used as a mask.
+  No pixel of that pass enters the picture.
 - No pass ever changes, sharpens or repairs an AI result.
 - What is laid in is planting: trees, palms and shrubs, the openings between their trunks and
   limbs, and what a tile shows where an old tree was larger. Never a building, vehicle, sign or

@@ -48,14 +48,14 @@ with these differences:
 
 ## Trees: tile, mask, composite
 Use it whenever the screenshot has trees. Every tile is cut from the untouched screenshot and passes
-the model once. Two kinds of AI result pass the model once more, only for an outline that is used
-as a mask: a finished tile, and a crop of the whole-image pass around a tree that stays (step 5).
+the model once. A finished tile passes once more only for its outline, which is used as a mask.
 Nothing else of an AI result goes back in (SKILL.md › Hard rule).
 
-1. **Choose the clusters.** Look at each tree cluster of the whole-image pass at 100 %. Clusters
-   that are soft, oily or traced get tiles. A cluster that already shows separate leaves or fronds
-   stays: trees close to the camera are drawn large enough in the whole-image pass, and a tile
-   there only risks broken trunks. Tell the user which clusters stay and why.
+1. **List every tree cluster** in the screenshot: belts, rows, single trees, palms, trees between
+   buildings, far ones too. Every cluster gets a tile, also one that already looks sharp in the
+   whole-image pass (user, 2026-12-16), so all trees of a picture are made the same way. Belts and
+   rows go into rows of tiles, a single tree in front of them into a tile of its own, laid in
+   last (`single_trees`).
 2. **Cut tiles** from the screenshot at its full size, never from an AI result:
    `scripts/cut_tiles.py screenshot.jpg tiles/ --top <row>`. A tile is 2720 x 1530 px, the size
    Nano Banana 3 draws at 2K, so one drawn pixel is one final pixel. Tiles in a row overlap by
@@ -108,15 +108,10 @@ Nothing else of an AI result goes back in (SKILL.md › Hard rule).
    | Trees before ground and sky (park, landscape) | 61 | 60 | leave out |
    | Street: cars, lamps and facades between and before the trees | 9 | 20 | 25 |
 
-   - **A good tree of the whole-image pass in front of a belt** (step 1 let it stay): resize the
-     whole-image pass to the finished picture's size and cut a 2720 x 1530 or 1530 x 2720 crop
-     around the tree (`cut_tiles.py <resized pass> ... --box`), so its `2K` outline has the
-     crop's own size. Outline that crop (step 4) and list it under `single_trees`. The belts go in first, then the tree is laid
-     back over them. This and the tiles are the only AI results that go to the segment model.
    - **Belt tiles** are landscape tiles of one row. Any other tile (upright, double size, a
      second row) goes under `patches` or, for one tree, `single_trees`.
    - **A cluster whose tile does not fit** (its trees cover a building that stands before them):
-     `leave_out`, and tell the user.
+     run the tile again first; if it still does not fit, tell the user, then `leave_out`.
 6. **Check at 100 %:** along each cut between tiles, the tree tops against buildings and sky, the
    ground between trunks, lamp posts and signals in front of crowns, the same species on both sides
    of a cut, and every sign in the tiles' reach for garbled text. A fault inside one tile is fixed
@@ -140,6 +135,7 @@ Python needs numpy and OpenCV besides Pillow for the blend scripts.
 - **Where an old tree was larger than the new one,** tile ground fills the rest and can show as a
   faint patch.
 - **A single tree** is laid on the whole-image pass's ground without its own earth ring or shade.
-- **Streets are a choice per cluster,** not automatic: trees of middle size in the picture gain
-  most, the nearest ones little, trees behind buildings can fail.
+- **In a street** trees of middle size in the picture gain most and the nearest ones little; a
+  tile of a tall palm or of trees behind buildings can break trunks or cover a building. Check
+  those at 100 % first, and use `leave_out` only after telling the user.
 - What the tiles do not cover stays as the whole-image pass drew it.

@@ -8,8 +8,6 @@ A row of overlapping tiles across the whole width, for tree belts:
 One crop of any size, for an upright tile (1530 x 2720) or a far cluster drawn at double size
 (1360 x 765, run at 2K, listed with "drawn_scale": 2):
     python cut_tiles.py screenshot.jpg tiles/ --box LEFT TOP WIDTH HEIGHT --name far-row
-The same --box form cuts a crop of the whole-image pass (resized to the finished picture's size)
-around a tree that is to stay in front of the tiles.
 
 --rows-added-on-top: rows of sky the whole-image pass got on top of the screenshot to reach a
 ratio the model offers; they shift the tiles' place in the finished picture.
