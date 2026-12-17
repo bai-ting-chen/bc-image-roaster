@@ -65,6 +65,9 @@ Nothing else of an AI result goes back in (SKILL.md › Hard rule).
    picture's pixels: the screenshot's, plus the rows of sky the whole-image pass got on top to
    reach a ratio the model offers (`--rows-added-on-top`). `size_px` in `blend.json` is that same
    size: screenshot width, screenshot height plus those rows.
+   **A crown whose scan shows streaks or lumps:** blur inside it first
+   ([element-tiles.md](element-tiles.md), step 3). In a side-by-side test the same trees came back
+   streaky from the raw crop and natural from the blurred one.
 3. **Run each tile** on `google/nano-banana-3`: resolution `2K`, the tile's ratio, thinking high,
    the same light references as the whole-image pass, plus the tree photos of that tile. Prompt,
    one line (a different sentence for the same species in two tiles gives two species):
