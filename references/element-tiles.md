@@ -43,7 +43,8 @@ once. A wrong tile is run again from the original. An outline pass gives a mask,
 5. **Blend:** `scripts/blend_element_tiles.py elements.json result.jpg`; its fields are at the top of
    the script. Lay large things first and what stands in front last. Each element goes in one of
    two ways (next section): by zone, with its ground, or by outline, without it.
-6. **Check at 100 %** along every joint, and for: things cut in half at a zone's edge (a lamp post, a
+6. **Check at 100 %** along every joint, once as it is and once with the shadows strongly brightened (gamma
+   about 0.5): a tone step in dark asphalt or shade hides at first and shows on a better screen. Also check for: things cut in half at a zone's edge (a lamp post, a
    trunk, a signal arm), lines that should run on (road markings, kerbs, cornices), tone steps on
    plain ground (lower `match_colours`), and garbled plates and signs.
 7. **Small leftovers** (number plates, stickers, far signs): fill with the surface beside them, without AI.
@@ -94,4 +95,5 @@ Add a line after each use, so the method grows from evidence. Keep it general: n
 | Old tree covered by ground copied from beside it | Tried, dropped: wrong pieces appear at walls and cars |
 | Old tree replaced by a tile drawn without the tree | Open |
 | Neighbouring tiles of one building | Avoided so far by one 4K tile; softer than 2K tiles |
+| A joint across a sidewalk or through a trunk | Always showed: paving, tone and trunk differ between tiles. One tile for the whole corner, with joints on plain asphalt and between leaves, was clean (2026-12-17) |
 | Objects at a zone's edge | A lamp arm was lost once; check each zone's edge against the old picture |
