@@ -61,8 +61,8 @@ The rule's purpose holds inside the exception:
 ## Prerequisites
 - Rook 1.9.0 or later connected (`rhino_ping` returns pong); `google/nano-banana-3` and
   `openai/gpt-image-2.6/flare` listed by `rhino_image_models`.
-- Python 3.11 with Pillow (no numpy needed) for the scripts; numpy, scipy and OpenCV as well for the
-  tile scripts, and `google/nano-banana-3/segment` listed.
+- Python 3.11 with Pillow (no numpy needed) for the scripts; numpy, scipy, OpenCV and pymatting as well
+  for the tile scripts, and `google/nano-banana-3/segment` listed.
 - The input image on disk; any reference image (an object to insert) on disk too.
 
 ## Workflow

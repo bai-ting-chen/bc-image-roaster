@@ -14,11 +14,10 @@ elements.json, file paths relative to it, all places in pixels of the finished p
     file, left, top  the tile and its place
     width            its width in the finished picture; the tile is scaled to it
     zone             polygon [[x, y], ...] that comes from the tile, also the old element's remains
-    outline          optional, for a tree with a loose outline: the element on a transparent
-                     background from the segment model; only it, and what is left of the old
-                     tree, comes from the tile, inside the zone
-    cut_out          optional, for a thing with openings (a lift, a lamp post): like outline, but the
-                     thing is laid on as it is, see-through where its outline is
+    outline          optional: the element on a transparent background from the segment model. Only the
+                     element is laid on, leaf by leaf and rail by rail, without the tile's ground; the
+                     picture's own ground shows around it and through its openings
+    in_front         optional: polygons of things that stand before the element and must stay as they are
     reach_px         how far outside the zone the joint may run (default 60)
     match_colours    how far the tile's tone is shifted to the picture's in the ring around the
                      zone, 0 to 1 (default 1)
@@ -31,17 +30,18 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from pymatting import estimate_foreground_ml
 from scipy import ndimage
 
 sys.path.insert(0, str(Path(__file__).parent))  # the skill runs scripts with python -I
 
 from band_blend import BLEND_REACH_PX, band_blend
 from image_files import read_alpha, read_image, write_jpeg
-from tree_masks import foliage_mask
 
 DIFFERENCE_BLUR_PX = 3  # the joint reacts to shapes, not to grain
 INSIDE, OUTSIDE = 1, 2
-MAX_LEAF_BRIGHTNESS = 170  # of 255, the old tree's brightest leaves
+TONE_RING_PX = 12  # the tile's tone is compared with the picture's this close around the outline
+JOINT_FEATHER_PX = 1.5  # where the joint of an outlined element crosses another one, crown to crown
 
 
 def scaled_tile(path, width):
@@ -51,18 +51,14 @@ def scaled_tile(path, width):
     return cv2.resize(tile, (width, height), interpolation=method)
 
 
-def zone_mask(shape, zone, left, top):
+def polygon_mask(shape, polygon, left, top):
     mask = np.zeros(shape, np.uint8)
-    cv2.fillPoly(mask, [np.array(zone, np.int32) - (left, top)], 255)
+    cv2.fillPoly(mask, [np.array(polygon, np.int32) - (left, top)], 255)
     return mask
 
 
-def tree_mask(outline_path, part_bgr, zone):
-    """The new tree by its outline, together with the old tree it replaces."""
-    outline = read_alpha(outline_path)
-    outline = cv2.resize(outline, zone.shape[::-1], interpolation=cv2.INTER_AREA)
-    new_tree = np.where(outline > 127, 255, 0).astype(np.uint8)
-    return cv2.bitwise_and(zone, cv2.bitwise_or(new_tree, foliage_mask(part_bgr, MAX_LEAF_BRIGHTNESS)))
+def ellipse(reach_px):
+    return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * reach_px + 1,) * 2)
 
 
 def joint_of_least_difference(tile_bgr, picture_bgr, zone, reach):
@@ -84,38 +80,52 @@ def match_tone(tile_bgr, picture_bgr, ring, strength=1.0):
     return cv2.cvtColor(np.clip(tile_lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
 
 
-def lay_on_cut_out(part, tile, zone, outline_path):
-    """The thing alone, with the tile's tone shifted to the picture's around it."""
-    alpha = cv2.resize(read_alpha(outline_path), zone.shape[::-1], interpolation=cv2.INTER_AREA)
-    tile = match_tone(tile, part, (zone > 0) & (alpha == 0))
-    alpha = (alpha * (zone > 0))[..., None] / 255
-    return (part * (1 - alpha) + tile * alpha).astype(np.uint8)
+def lay_on_outline(part, tile, outline_path, tile_size, match_strength):
+    """The outlined element on the picture: see-through where its outline is, freed of the tile's ground."""
+    alpha = cv2.resize(read_alpha(outline_path), tile_size, interpolation=cv2.INTER_AREA)[: part.shape[0], : part.shape[1]]
+    ring = (cv2.dilate(alpha, ellipse(TONE_RING_PX)) > 0) & (alpha == 0)
+    tile = match_tone(tile, part, ring, match_strength)
+    alpha = alpha.astype(np.float64) / 255
+    # An edge pixel of the tile is leaf and ground mixed; this solves for the leaf's own colour.
+    element = estimate_foreground_ml(tile / 255, alpha) * 255
+    return np.clip(part * (1 - alpha[..., None]) + element * alpha[..., None], 0, 255).astype(np.uint8)
 
 
-def lay_in(picture, element, folder):
-    tile = scaled_tile(folder / element["file"], element["width"])
-    left, top = element["left"], element["top"]
-    rows, columns = slice(top, top + tile.shape[0]), slice(left, left + tile.shape[1])
-    part = picture[rows, columns].copy()
-    tile = tile[: part.shape[0], : part.shape[1]]
-    zone = zone_mask(part.shape[:2], element["zone"], left, top)
-    if "cut_out" in element:
-        picture[rows, columns] = lay_on_cut_out(part, tile, zone, folder / element["cut_out"])
-        return
-    if "outline" in element:
-        zone = tree_mask(folder / element["outline"], part, zone)
-    reach_px = element.get("reach_px", 60)
-    reach = cv2.dilate(zone, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * reach_px + 1,) * 2))
-    tile = match_tone(tile, part, (reach > 0) & (zone == 0), element.get("match_colours", 1.0))
-    taken = joint_of_least_difference(tile, part, zone, reach)
-    border = cv2.BORDER_REFLECT
+def blend_in_bands(part, tile, taken, reach_px):
+    """Tile and picture joined band by band, for a tile that brings its own ground."""
     padding = (BLEND_REACH_PX,) * 4
-    blended = band_blend(*(cv2.copyMakeBorder(image, *padding, border) for image in (part, tile, taken)))
+    blended = band_blend(*(cv2.copyMakeBorder(image, *padding, cv2.BORDER_REFLECT) for image in (part, tile, taken)))
     blended = blended[BLEND_REACH_PX:-BLEND_REACH_PX, BLEND_REACH_PX:-BLEND_REACH_PX]
     # The broad bands spread past the joint; at the tile's own edge the picture must be untouched.
     near = cv2.dilate(taken, np.ones((2 * reach_px + 1,) * 2, np.uint8))
     near = cv2.GaussianBlur(near, (0, 0), reach_px / 3)[..., None] / 255
-    picture[rows, columns] = (part * (1 - near) + blended * near).astype(np.uint8)
+    return (part * (1 - near) + blended * near).astype(np.uint8)
+
+
+def lay_in(picture, element, folder):
+    tile = scaled_tile(folder / element["file"], element["width"])
+    tile_size = tile.shape[1::-1]
+    left, top = element["left"], element["top"]
+    rows, columns = slice(top, top + tile.shape[0]), slice(left, left + tile.shape[1])
+    part = picture[rows, columns].copy()
+    tile = tile[: part.shape[0], : part.shape[1]]
+    zone = polygon_mask(part.shape[:2], element["zone"], left, top)
+    reach_px = element.get("reach_px", 60)
+    reach = cv2.dilate(zone, ellipse(reach_px))
+    for polygon in element.get("in_front", []):
+        stays = polygon_mask(part.shape[:2], polygon, left, top) > 0
+        zone[stays] = reach[stays] = 0
+    match_strength = element.get("match_colours", 1.0)
+    if "outline" in element:
+        # Beside the element this now equals the picture, so the joint shows only where it crosses a neighbour.
+        tile = lay_on_outline(part, tile, folder / element["outline"], tile_size, match_strength)
+        taken = joint_of_least_difference(tile, part, zone, reach)
+        share = cv2.GaussianBlur(taken, (0, 0), JOINT_FEATHER_PX)[..., None] / 255
+        picture[rows, columns] = (part * (1 - share) + tile * share).astype(np.uint8)
+        return
+    tile = match_tone(tile, part, (reach > 0) & (zone == 0), match_strength)
+    taken = joint_of_least_difference(tile, part, zone, reach)
+    picture[rows, columns] = blend_in_bands(part, tile, taken, reach_px)
 
 
 def main():

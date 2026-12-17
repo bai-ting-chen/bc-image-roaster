@@ -41,14 +41,8 @@ once. A wrong tile is run again from the original. An outline pass gives a mask,
    right once they were called an unfinished swimming pool. Give the new design in full when the
    user asks for one, with "same footprint, no taller than now".
 5. **Blend:** `scripts/blend_element_tiles.py elements.json result.jpg`; its fields are at the top of
-   the script. Draw each zone round the new element **and** what is left of the old one. The script
-   puts the joint outside the zone, where tile and picture agree best. Lay large things first and
-   what stands in front last.
-   - Tree with a loose outline: add `outline` from the segment model
-     ([google-earth-screenshot.md](google-earth-screenshot.md) › Trees, step 4). Where the old crown
-     sticks out beside the new one, enlarge the tile by about 5 %.
-   - Thing with openings (a lift, a lamp post, railings): lay its surroundings by zone, then the thing
-     itself by `cut_out`.
+   the script. Lay large things first and what stands in front last. Each element goes in one of
+   two ways (next section): by zone, with its ground, or by outline, without it.
 6. **Check at 100 %** along every joint, and for: things cut in half at a zone's edge (a lamp post, a
    trunk, a signal arm), lines that should run on (road markings, kerbs, cornices), tone steps on
    plain ground (lower `match_colours`), and garbled plates and signs.
@@ -63,6 +57,29 @@ Tell the user which parts are invented: a tile draws a convincing building that 
 Cost: $0.18 a tile, $0.18 an outline, $0.30 a 4K tile, at most. Ten elements with retries: about
 $3.50 and an hour.
 
+## By zone or by outline
+Ask one question: should the tile's ground come along?
+
+| | By zone | By outline (`outline`) |
+|---|---|---|
+| What is laid in | everything in a polygon you draw | the element alone, leaf by leaf; the picture's own ground shows around it |
+| Use for | houses in a row, streets, yards, things that overlap, a tree whose own tile also has the right ground | a tree whose tile shows other ground than the picture, a lift or lamp post with openings, one clear object |
+| Draw | round the new element **and** what is left of the old one; keep the edge off painted road lines and kerbs, or the joint bends them | loosely, some 20 to 40 px inside the element where a neighbour of the same kind touches it, so that the joint finds its way between the leaves |
+| Old element behind it | covered by the tile's ground | stays: make the new one as large as the old (enlarge the tile by about 5 %). A few bright leaves left over are darkened by hand |
+
+**Where hand and model work together.** The segment model draws an edge no hand can (leaves,
+railings, parapets), but it decides badly what belongs to the thing: it took half a tree along
+with a building, left out a roof corner, and cut one of two overlapping vehicles in half. So the
+outline gives the edge, and the polygons say what counts: `zone` for where the element may come in,
+`in_front` for what must stay before it (a parapet before a trunk). Look at each outline over its
+tile before using it.
+
+**Why an outlined element is not blended in bands:** broad bands carry the tile's ground colour far
+past the leaves, which shows at 400 % as a pale mist, and dissolves cars and roofs beside the tree.
+The script takes the ground's colour out of the edge pixels instead (`pymatting`).
+**What is behind it must be whole first:** when the foot of a tree shows torn ground, take the
+tile that has a clean foot for the ground below, then lay the tree on top.
+
 ## Tested and open
 Add a line after each use, so the method grows from evidence. Keep it general: no project names.
 
@@ -72,6 +89,9 @@ Add a line after each use, so the method grows from evidence. Keep it general: n
 | Landscape or other views | Trees only, so far |
 | Renders | Open. A render's geometry is exact: check first whether a tile keeps it |
 | Photos | Open. Grain and lens blur of the tile may not match the photo |
-| Zones drawn by hand | The slowest step. Open: zones from the segment model for buildings and vehicles |
+| Pale, misty edge beside trees at 400 % | Solved by outline without bands; approved by the user on the test sheet (2026-12-17) |
+| Outlines from the segment model for other things | One run each (2026-12-17): row of shops with its garden good, single van good, row of houses sharp but the trees beside it lost, overlapping vehicles cut in half. $0.18 and one to three minutes each |
+| Old tree covered by ground copied from beside it | Tried, dropped: wrong pieces appear at walls and cars |
+| Old tree replaced by a tile drawn without the tree | Open |
 | Neighbouring tiles of one building | Avoided so far by one 4K tile; softer than 2K tiles |
 | Objects at a zone's edge | A lamp arm was lost once; check each zone's edge against the old picture |

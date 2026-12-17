@@ -82,7 +82,8 @@ Label the try `nb2`; its output comes back at about half the width of a large in
 
 ## Outlines: `google/nano-banana-3/segment`
 Returns the named subject on a transparent background, in place; its transparency serves as a
-mask. Used only for the tree tiles of a Google Earth screenshot. Same import, estimate, submit and
+mask. Used for trees and for other elements laid in by outline
+([element-tiles.md](element-tiles.md) › By zone or by outline). Same import, estimate, submit and
 wait as above, with: `operation` `image_to_image`; `media` the primary image only; `prompt` what
 to cut out and what to leave ("... Nothing else: no lawn, no roads, no buildings, no sky.");
 `resolution` and `aspect_ratio` those of the image; `options`

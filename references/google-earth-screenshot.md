@@ -72,6 +72,10 @@ Use it whenever the screenshot has trees. Every tile is cut from the untouched s
 the model once. A finished tile passes once more only for its outline, which is used as a mask.
 Nothing else of an AI result goes back in (SKILL.md › Hard rule).
 
+The steps below are for belts and rows. A single near tree, or one whose tile shows other ground than
+the picture, goes in with `blend_element_tiles.py` by outline
+([element-tiles.md](element-tiles.md) › By zone or by outline): its edge stays clean at 400 %.
+
 1. **List every tree cluster** in the screenshot: belts, rows, single trees, palms, trees between
    buildings, far ones too. Every cluster gets a tile, also one that already looks sharp in the
    whole-image pass (user, 2026-12-16), so all trees of a picture are made the same way. Belts and
@@ -144,7 +148,7 @@ Nothing else of an AI result goes back in (SKILL.md › Hard rule).
 7. **Log** every tile prompt, each tile's place and the blend settings in `log.md`, so one tile can
    be run again later.
 
-Python needs numpy and OpenCV besides Pillow for the blend scripts.
+Python needs numpy, scipy, OpenCV and pymatting besides Pillow for the blend scripts.
 
 | Step | Cost, quoted maximum | Time |
 |---|---|---|
