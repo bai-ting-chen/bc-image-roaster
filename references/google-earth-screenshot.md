@@ -59,8 +59,10 @@ named, and compare each with the screenshot. List every fault with its place:
 | Text | signs, plates, road words, stickers, vehicle graphics |
 | Trees | all of them (next section), also bare or brown ones |
 
-Show the list to the user before drawing tiles, with your proposal for anything that would be
-invented (a new shop front, a finished building): that is the user's choice. Then:
+**Review gate: stop here.** Show the user the picked try and the list, with your proposal for anything
+that would be invented (a new shop front, a finished building), and wait for their feedback before
+drawing any tile (user, 2026-12-17: keep this gate). Their remarks on the first round decide what
+the tiles have to do, and the tiles are most of the cost. After the yes:
 1. the flaws as element tiles, large things first → [element-tiles.md](element-tiles.md);
 2. the trees; a street or yard tile that already shows its trees well covers those too;
 3. what stands in front of everything, last.
