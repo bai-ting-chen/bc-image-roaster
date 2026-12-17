@@ -10,8 +10,8 @@ description: >-
   image-edit prompt to tighten, even if they do not name the skill or the model. Also the way to turn a
   Google Earth 3D screenshot or capture into a photograph (a photographic background for a render or
   collage), also when the trees of such a picture came out oily, blurry or without leaves at full
-  zoom: one whole-image pass, then its trees by tiles, masks and compositing. And the way to redraw
-  single parts of a large image (a building, cars, a yard, a construction site, a tree) and leave the rest untouched.
+  zoom: one whole-image pass, then its trees and every other flawed element (melted buildings, distorted
+  cars, shabby yards, construction sites, garbled signs) by tiles, masks and compositing.
 ---
 <!-- bc-image-roaster-skill-loaded-marker -->
 
@@ -19,8 +19,8 @@ description: >-
 
 Light, fast edits on top of an existing image. The core is the prompt, because the user writes
 rough English (not their first language). By default no compositing or masking: drift is fought
-with wording, checking and retries. Two exceptions use tiles and masks: the trees of a Google Earth
-screenshot, and single elements of a large image.
+with wording, checking and retries. The one exception is a Google Earth
+screenshot: its trees and flawed elements are redrawn as tiles and laid in by masks.
 Read the reference named in the step you are in.
 
 ## Hard rule: the original goes in, once per prompt
@@ -30,37 +30,33 @@ the model once. When the result is not right, change only the prompt and send th
 - Never send an AI result back in, whole or cropped, for any reason: not for a small local fix, a
   follow-up, or an upscale.
 - Do not crop a part, edit it and lay it over the image, except by the tile method below.
-- Only the user can lift this, by asking for it in that request. Two cases are lifted for good:
-  the exceptions below.
+- Only the user can lift this, by asking for it in that request. One case is lifted for good:
+  the exception below.
 
 Why: every pass redraws the whole picture a little. Passes on top of passes drift away from the
 original and build up an over-processed look that cannot be taken out again. With one pass, every
 result is one step from the original, however many rounds it took to get the prompt right.
 
-### Exception 1: trees in a Google Earth screenshot
-Whenever such a screenshot has trees, make its trees by tile, mask and composite,
-not by the whole-image pass alone: every tree, also one that already looks sharp there (user,
-2026-12-16) → [google-earth-screenshot.md](references/google-earth-screenshot.md).
-Why: Nano Banana 3 draws at 2K and only enlarges to 4K and 8K, so trees come out soft and oily in
-any whole-image pass, whatever the prompt; drawn as tiles at full pixel size they get real
-leaves and twigs.
+### The exception: a Google Earth screenshot, by tile and mask
+After its whole-image pass, every tree (user, 2026-12-16) and every other flawed element (user,
+2026-12-17: buildings, vehicles, yards, construction sites, signs, streets) is redrawn as a tile
+and laid in by a mask. Do this without being asked → [google-earth-screenshot.md](references/google-earth-screenshot.md)
+for the order of work and the trees, [element-tiles.md](references/element-tiles.md) for everything else.
+Why: the scan is broken in many places at once, and no single pass gets them all right; Nano
+Banana 3 also draws at 2K and only enlarges to 8K, so what is small in the picture stays soft. A
+tile draws one part at full pixel size and leaves the parts that already pass alone.
 
-### Exception 2: any element of a large image, by tile and mask
-Lifted by the user on 2026-12-17 after a test → [element-tiles.md](references/element-tiles.md).
-Use it when the image as a whole passes and one or more parts do not (a building, vehicles, a
-yard, a tree), or when a part needs more detail than a whole-image pass can draw. Start with the
-whole-image pass; a small image, or a change that touches the whole image (light, season, sky),
-stays a one-pass edit.
+**Other images (renders, photos) are the next step, not the standard yet:** they stay one-pass edits.
+When one or more parts of a large one keep failing, offer the tile method as a trial, and note the
+outcome under "Tested and open" in element-tiles.md.
 
-The rule's purpose holds inside both exceptions:
+The rule's purpose holds inside the exception:
 - Every tile is cut from the untouched original and passes the model once. A tile that is not
   right is run again from the original with a changed prompt, or with its fault cleaned out of the
   crop without AI.
 - A finished tile passes the model once more only for its outline, which is used as a mask.
   No pixel of that pass enters the picture.
 - No pass ever changes, sharpens or repairs an AI result.
-- Tree tiles lay in planting only, with the openings between trunks and what a tile shows where
-  an old tree was larger. Anything else goes in as an element of its own, with its own zone.
 
 ## Prerequisites
 - Rook 1.9.0 or later connected (`rhino_ping` returns pong); `google/nano-banana-3` and
@@ -71,7 +67,7 @@ The rule's purpose holds inside both exceptions:
 
 ## Workflow
 A Google Earth screenshot: read [google-earth-screenshot.md](references/google-earth-screenshot.md)
-first. Its whole-image pass runs by the steps below; its trees follow that page.
+first. Its whole-image pass runs by the steps below; its trees and flawed elements follow that page.
 
 1. **Read the image** at full size into a scene inventory: every target, look-alike and at-risk
    item, and the geometry a redraw could get wrong → [scene-inventory.md](references/scene-inventory.md).
@@ -127,8 +123,8 @@ A follow-up edit, small or large, is one more Change line in the same prompt, ru
 | Model choice, input preparation, the Rook call | `references/model-and-rook-call.md` | `scripts/prep_input.py` |
 | Judging a try, recommending one, drift per region | `references/result-check-and-retry.md` | `scripts/compare.py` |
 | Compare sheet | `references/result-check-and-retry.md` | `scripts/sheet.py` |
-| Google Earth screenshot: whole-image pass, trees by tile, mask and composite | `references/google-earth-screenshot.md` | `scripts/cut_tiles.py`, `scripts/blend_tree_tiles.py` (uses `tile_seams.py`, `band_blend.py`, `tree_masks.py`, `image_files.py`) |
-| Any element by tile and mask: cleaning the crop, zones, joints | `references/element-tiles.md` | `scripts/cut_tiles.py`, `scripts/blend_element_tiles.py` |
+| Google Earth screenshot: whole-image pass, list of flaws, trees by tile, mask and composite | `references/google-earth-screenshot.md` | `scripts/cut_tiles.py`, `scripts/blend_tree_tiles.py` (uses `tile_seams.py`, `band_blend.py`, `tree_masks.py`, `image_files.py`) |
+| Any other flawed element by tile and mask: cleaning the crop, zones, joints | `references/element-tiles.md` | `scripts/cut_tiles.py`, `scripts/blend_element_tiles.py` |
 
 Run a script with `python -I <skill>/scripts/<name>.py --help` for its arguments.
 

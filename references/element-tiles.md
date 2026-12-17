@@ -1,10 +1,8 @@
 # Element tiles: redraw any part of an image by tile and mask
 
-Use it when part of a large image is wrong or soft and another whole-image pass would put the
-parts that already pass at risk: a building, vehicles, a yard, a construction site, a street, a
-tree. Tested on one 8K street view made from a Google Earth screenshot: ten kinds of element laid
-into one picture with no visible joint at 100 %, accepted by the user (2026-12-17). Not yet tested
-on a render or a photo; say so there, and check the first tile's joint before making the rest.
+The standard way to repair every flawed element of a Google Earth screenshot after its whole-image
+pass: a building, vehicles, a yard, a construction site, a street, a sign. On any other image it is
+a trial (SKILL.md › The exception): say so, and check the first tile's joint before making the rest.
 
 Why it works: a tile is drawn at the model's full size for that part alone
 ([model-and-rook-call.md](model-and-rook-call.md) › Resolution), and the rest of the picture is
@@ -14,7 +12,8 @@ The Hard rule holds (SKILL.md): every tile is cut from the untouched original an
 once. A wrong tile is run again from the original. An outline pass gives a mask, never pixels.
 
 ## Steps
-1. **List the elements** with the user's remarks, and give each a tile. Put things that touch or
+1. **Take the list of flaws** ([google-earth-screenshot.md](google-earth-screenshot.md)) with the user's
+   remarks, and give each a tile. Put things that touch or
    share a ground in one tile, so that they come from one drawing. Two tiles do not know each other.
 2. **Cut the tile** from the original (`scripts/cut_tiles.py ... --box`) with room around the element:
 
@@ -63,3 +62,16 @@ Tell the user which parts are invented: a tile draws a convincing building that 
 
 Cost: $0.18 a tile, $0.18 an outline, $0.30 a 4K tile, at most. Ten elements with retries: about
 $3.50 and an hour.
+
+## Tested and open
+Add a line after each use, so the method grows from evidence. Keep it general: no project names.
+
+| Question | State |
+|---|---|
+| Many elements in one picture | Works: one 8K street view, ten tiles, approved by the user (2026-12-17) |
+| Landscape or other views | Trees only, so far |
+| Renders | Open. A render's geometry is exact: check first whether a tile keeps it |
+| Photos | Open. Grain and lens blur of the tile may not match the photo |
+| Zones drawn by hand | The slowest step. Open: zones from the segment model for buildings and vehicles |
+| Neighbouring tiles of one building | Avoided so far by one 4K tile; softer than 2K tiles |
+| Objects at a zone's edge | A lamp arm was lost once; check each zone's edge against the old picture |

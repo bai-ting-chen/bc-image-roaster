@@ -1,9 +1,9 @@
 # Google Earth screenshot roaster: from a 3D screenshot to a photograph
 
 A Google Earth 3D screenshot is a scan: melted facades, lumpy trees, garbled signs. Turning it into
-a photograph is one whole-image pass by the normal workflow, plus a second method for its trees:
-tile, mask, composite. Tested on two views (an open landscape with tree belts, a street view) on
-Nano Banana 3, checked 2026-12-16. Say so when the user expects it to be automatic.
+a photograph takes three steps: one whole-image pass by the normal workflow, a list of what is
+still flawed, and tiles laid in by masks for the trees and every flaw. Tested on two views (an open
+landscape with tree belts, a street view) on Nano Banana 3, checked 2026-12-17. Say so when the user expects it to be automatic.
 
 ## Why trees need their own method
 - **Nano Banana 3 draws at 2K and enlarges the rest** ([model-and-rook-call.md](model-and-rook-call.md)
@@ -45,6 +45,25 @@ with these differences:
   facade, rooftop sign, shop front, street sign, vehicle, banner and road surface is plain and
   blank, without letters, numbers or logos." A sign to keep is quoted exactly instead
   ([prompt-writing.md](prompt-writing.md) rule 11) and checked in a crop.
+
+## The list of flaws
+Cut the picked try into full-size crops that cover the whole picture, not only the parts the user
+named, and compare each with the screenshot. List every fault with its place:
+
+| Look at | Typical faults |
+|---|---|
+| Buildings, roofs | melted or wavy walls, torn roofs, floating fragments, double walls, storeys added |
+| Vehicles | bent, merged, half a car, hovering, motion ghosts |
+| Yards, lots, sites | debris, sheets, ragged fences, loose or sagging mesh, odd machines |
+| Street | broken lines, signals with two lamps lit, stumps, half lamp posts |
+| Text | signs, plates, road words, stickers, vehicle graphics |
+| Trees | all of them (next section), also bare or brown ones |
+
+Show the list to the user before drawing tiles, with your proposal for anything that would be
+invented (a new shop front, a finished building): that is the user's choice. Then:
+1. the flaws as element tiles, large things first → [element-tiles.md](element-tiles.md);
+2. the trees; a street or yard tile that already shows its trees well covers those too;
+3. what stands in front of everything, last.
 
 ## Trees: tile, mask, composite
 Use it whenever the screenshot has trees. Every tile is cut from the untouched screenshot and passes
@@ -141,4 +160,5 @@ Python needs numpy and OpenCV besides Pillow for the blend scripts.
 - **In a street** trees of middle size in the picture gain most and the nearest ones little; a
   tile of a tall palm or of trees behind buildings can break trunks or cover a building. Check
   those at 100 % first, and use `leave_out` only after telling the user.
-- What the tiles do not cover stays as the whole-image pass drew it.
+- What the tiles do not cover stays as the whole-image pass drew it, so the list of flaws decides
+  how good the picture gets.
