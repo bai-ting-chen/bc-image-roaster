@@ -65,7 +65,8 @@ drawing any tile (user, 2026-12-17: keep this gate). Their remarks on the first 
 the tiles have to do, and the tiles are most of the cost. After the yes:
 1. the flaws as element tiles, large things first → [element-tiles.md](element-tiles.md);
 2. the trees; a street or yard tile that already shows its trees well covers those too;
-3. what stands in front of everything, last.
+3. what stands in front of everything, last;
+4. the joint review, until one round is clean → [joint-review.md](joint-review.md).
 
 ## Trees: tile, mask, composite
 Use it whenever the screenshot has trees. Every tile is cut from the untouched screenshot and passes

@@ -26,6 +26,7 @@ elements.json, file paths relative to it, all places in pixels of the finished p
 import argparse
 import json
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 import cv2
@@ -41,6 +42,7 @@ from image_files import read_alpha, read_image, write_jpeg
 DIFFERENCE_BLUR_PX = 3  # the joint reacts to shapes, not to grain
 INSIDE, OUTSIDE = 1, 2
 TONE_RING_PX = 12  # the tile's tone is compared with the picture's this close around the outline
+BORDER_FADE_PX = 48  # towards its own border a tile fades out over this width, and no joint runs in the outer half
 JOINT_FEATHER_PX = 1.5  # where the joint of an outlined element crosses another one, crown to crown
 
 
@@ -59,6 +61,17 @@ def polygon_mask(shape, polygon, left, top):
 
 def ellipse(reach_px):
     return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * reach_px + 1,) * 2)
+
+
+def distance_to_tile_border(shape, left, top, picture_shape):
+    """Per pixel; a border that lies on the picture's own edge does not count."""
+    inside = np.ones(shape, np.uint8)
+    inside = cv2.copyMakeBorder(inside, int(top > 0), int(top + shape[0] < picture_shape[0]),
+                                int(left > 0), int(left + shape[1] < picture_shape[1]), cv2.BORDER_CONSTANT, value=0)
+    if inside.all():
+        return np.full(shape, np.inf, np.float32)
+    distance = cv2.distanceTransform(inside, cv2.DIST_C, 3)
+    return distance[int(top > 0):][: shape[0], int(left > 0):][:, : shape[1]]
 
 
 def joint_of_least_difference(tile_bgr, picture_bgr, zone, reach):
@@ -80,9 +93,8 @@ def match_tone(tile_bgr, picture_bgr, ring, strength=1.0):
     return cv2.cvtColor(np.clip(tile_lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
 
 
-def lay_on_outline(part, tile, outline_path, tile_size, match_strength):
+def lay_on_outline(part, tile, alpha, match_strength):
     """The outlined element on the picture: see-through where its outline is, freed of the tile's ground."""
-    alpha = cv2.resize(read_alpha(outline_path), tile_size, interpolation=cv2.INTER_AREA)[: part.shape[0], : part.shape[1]]
     ring = (cv2.dilate(alpha, ellipse(TONE_RING_PX)) > 0) & (alpha == 0)
     tile = match_tone(tile, part, ring, match_strength)
     alpha = alpha.astype(np.float64) / 255
@@ -91,15 +103,28 @@ def lay_on_outline(part, tile, outline_path, tile_size, match_strength):
     return np.clip(part * (1 - alpha[..., None]) + element * alpha[..., None], 0, 255).astype(np.uint8)
 
 
-def blend_in_bands(part, tile, taken, reach_px):
+def blend_in_bands(part, tile, taken, reach_px, from_border):
     """Tile and picture joined band by band, for a tile that brings its own ground."""
     padding = (BLEND_REACH_PX,) * 4
     blended = band_blend(*(cv2.copyMakeBorder(image, *padding, cv2.BORDER_REFLECT) for image in (part, tile, taken)))
     blended = blended[BLEND_REACH_PX:-BLEND_REACH_PX, BLEND_REACH_PX:-BLEND_REACH_PX]
     # The broad bands spread past the joint; at the tile's own edge the picture must be untouched.
     near = cv2.dilate(taken, np.ones((2 * reach_px + 1,) * 2, np.uint8))
-    near = cv2.GaussianBlur(near, (0, 0), reach_px / 3)[..., None] / 255
+    near = cv2.GaussianBlur(near, (0, 0), reach_px / 3) / 255 * np.clip(from_border / BORDER_FADE_PX, 0, 1)
+    near = near[..., None]
     return (part * (1 - near) + blended * near).astype(np.uint8)
+
+
+@dataclass
+class Layer:
+    """One element laid on the picture, at its place, with what it was joined from; review_joints.py measures these."""
+    rows: slice
+    columns: slice
+    below: np.ndarray  # the picture before
+    tile: np.ndarray  # the tile in the picture's tone; for an outlined element already laid on the picture
+    taken: np.ndarray  # 255 where the tile is taken
+    visible: np.ndarray  # True where the element itself is seen
+    result: np.ndarray
 
 
 def lay_in(picture, element, folder):
@@ -115,17 +140,25 @@ def lay_in(picture, element, folder):
     for polygon in element.get("in_front", []):
         stays = polygon_mask(part.shape[:2], polygon, left, top) > 0
         zone[stays] = reach[stays] = 0
+    from_border = distance_to_tile_border(part.shape[:2], left, top, picture.shape[:2])
+    zone[from_border < BORDER_FADE_PX / 2] = reach[from_border < BORDER_FADE_PX / 2] = 0
     match_strength = element.get("match_colours", 1.0)
     if "outline" in element:
+        alpha = cv2.resize(read_alpha(folder / element["outline"]), tile_size, interpolation=cv2.INTER_AREA)
+        alpha = alpha[: part.shape[0], : part.shape[1]]
         # Beside the element this now equals the picture, so the joint shows only where it crosses a neighbour.
-        tile = lay_on_outline(part, tile, folder / element["outline"], tile_size, match_strength)
+        tile = lay_on_outline(part, tile, alpha, match_strength)
         taken = joint_of_least_difference(tile, part, zone, reach)
         share = cv2.GaussianBlur(taken, (0, 0), JOINT_FEATHER_PX)[..., None] / 255
-        picture[rows, columns] = (part * (1 - share) + tile * share).astype(np.uint8)
-        return
-    tile = match_tone(tile, part, (reach > 0) & (zone == 0), match_strength)
-    taken = joint_of_least_difference(tile, part, zone, reach)
-    picture[rows, columns] = blend_in_bands(part, tile, taken, reach_px)
+        result = (part * (1 - share) + tile * share).astype(np.uint8)
+        visible = (taken > 0) & (alpha > 127)
+    else:
+        tile = match_tone(tile, part, (reach > 0) & (zone == 0), match_strength)
+        taken = joint_of_least_difference(tile, part, zone, reach)
+        result = blend_in_bands(part, tile, taken, reach_px, from_border)
+        visible = taken > 0
+    picture[rows, columns] = result
+    return Layer(rows, columns, part, tile, taken, visible, result)
 
 
 def main():

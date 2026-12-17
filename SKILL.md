@@ -124,6 +124,7 @@ A follow-up edit, small or large, is one more Change line in the same prompt, ru
 | Judging a try, recommending one, drift per region | `references/result-check-and-retry.md` | `scripts/compare.py` |
 | Compare sheet | `references/result-check-and-retry.md` | `scripts/sheet.py` |
 | Google Earth screenshot: whole-image pass, list of flaws, trees by tile, mask and composite | `references/google-earth-screenshot.md` | `scripts/cut_tiles.py`, `scripts/blend_tree_tiles.py` (uses `tile_seams.py`, `band_blend.py`, `tree_masks.py`, `image_files.py`) |
+| Review of every joint between tiles, and how to fix what shows | `references/joint-review.md` | `scripts/review_joints.py` (uses `joint_faults.py`) |
 | Any other flawed element by tile and mask: cleaning the crop, zones, joints | `references/element-tiles.md` | `scripts/cut_tiles.py`, `scripts/blend_element_tiles.py` |
 
 Run a script with `python -I <skill>/scripts/<name>.py --help` for its arguments.
