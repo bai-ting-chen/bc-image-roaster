@@ -1,8 +1,9 @@
 # Element tiles: redraw any part of an image by tile and mask
 
 The standard way to repair every flawed element of a Google Earth screenshot after its whole-image
-pass: a building, vehicles, a yard, a construction site, a street, a sign. On any other image it is
-a trial (SKILL.md › The exception): say so, and check the first tile's joint before making the rest.
+pass: a building, vehicles, a yard, a construction site, a street, a sign. Also the standard way, on any
+image, to keep an element identical across images (below). For anything else on another image it is a
+trial (SKILL.md › Exception 2): say so, and check the first tile's joint before making the rest.
 
 Why it works: a tile is drawn at the model's full size for that part alone
 ([model-and-rook-call.md](model-and-rook-call.md) › Resolution), and the rest of the picture is
@@ -79,6 +80,17 @@ The script takes the ground's colour out of the edge pixels instead (`pymatting`
 **What is behind it must be whole first:** when the foot of a tree shows torn ground, take the
 tile that has a clean foot for the ground below, then lay the tree on top.
 
+## Identical across images
+For several images of the same view, such as two times of day, in which an element must not change.
+1. Draw the element once, as a tile cut from the untouched original, in soft even light, so that no
+   sun or lamp is baked into it.
+2. Make one mask of it, by outline.
+3. Lay the same drawing with the same mask at the same pixels into every image. Never draw it again for
+   the next image.
+4. Fit it to each image's light with smooth changes of brightness and colour only. An AI relight may
+   show how the light should fall, but none of its pixels enter the picture: it redraws the details.
+5. Check the images side by side at full size: same outline, same details, no shift, no old edge around it.
+
 ## Tested and open
 Add a line after each use, so the method grows from evidence. Keep it general: no project names.
 
@@ -86,7 +98,7 @@ Add a line after each use, so the method grows from evidence. Keep it general: n
 |---|---|
 | Many elements in one picture | Works: one 8K street view, ten tiles, approved by the user (2026-12-17) |
 | Landscape or other views | Trees only, so far |
-| Renders | Open. A render's geometry is exact: check first whether a tile keeps it |
+| Renders | Works for people, furniture and planting kept identical in two times of day: two views, approved by the user (2026-12-22). Buildings open: a render's geometry is exact, so check first whether a tile keeps it |
 | Photos | Open. Grain and lens blur of the tile may not match the photo |
 | Pale, misty edge beside trees at 400 % | Solved by outline without bands; approved by the user on the test sheet (2026-12-17) |
 | Outlines from the segment model for other things | One run each (2026-12-17): row of shops with its garden good, single van good, row of houses sharp but the trees beside it lost, overlapping vehicles cut in half. $0.18 and one to three minutes each |

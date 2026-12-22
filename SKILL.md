@@ -11,7 +11,8 @@ description: >-
   Google Earth 3D screenshot or capture into a photograph (a photographic background for a render or
   collage), also when the trees of such a picture came out oily, blurry or without leaves at full
   zoom: one whole-image pass, then its trees and every other flawed element (melted buildings, distorted
-  cars, shabby yards, construction sites, garbled signs) by tiles, masks and compositing.
+  cars, shabby yards, construction sites, garbled signs) by tiles, masks and compositing. Also when
+  something must look exactly the same in several images (the same people in a day and a night version).
 ---
 <!-- bc-image-roaster-skill-loaded-marker -->
 
@@ -19,8 +20,8 @@ description: >-
 
 Light, fast edits on top of an existing image. The core is the prompt, because the user writes
 rough English (not their first language). By default no compositing or masking: drift is fought
-with wording, checking and retries. The one exception is a Google Earth
-screenshot: its trees and flawed elements are redrawn as tiles and laid in by masks.
+with wording, checking and retries. Two cases use tiles and masks: a Google Earth screenshot, and
+any images in which an element must stay identical.
 Read the reference named in the step you are in.
 
 ## Hard rule: the original goes in, once per prompt
@@ -30,14 +31,14 @@ the model once. When the result is not right, change only the prompt and send th
 - Never send an AI result back in, whole or cropped, for any reason: not for a small local fix, a
   follow-up, or an upscale.
 - Do not crop a part, edit it and lay it over the image, except by the tile method below.
-- Only the user can lift this, by asking for it in that request. One case is lifted for good:
-  the exception below.
+- Only the user can lift this, by asking for it in that request. Two cases are lifted for good:
+  the exceptions below.
 
 Why: every pass redraws the whole picture a little. Passes on top of passes drift away from the
 original and build up an over-processed look that cannot be taken out again. With one pass, every
 result is one step from the original, however many rounds it took to get the prompt right.
 
-### The exception: a Google Earth screenshot, by tile and mask
+### Exception 1: a Google Earth screenshot, by tile and mask
 After its whole-image pass, every tree (user, 2026-12-16) and every other flawed element (user,
 2026-12-17: buildings, vehicles, yards, construction sites, signs, streets) is redrawn as a tile
 and laid in by a mask. Do this without being asked → [google-earth-screenshot.md](references/google-earth-screenshot.md)
@@ -46,11 +47,17 @@ Why: the scan is broken in many places at once, and no single pass gets them all
 Banana 3 also draws at 2K and only enlarges to 8K, so what is small in the picture stays soft. A
 tile draws one part at full pixel size and leaves the parts that already pass alone.
 
-**Other images (renders, photos) are the next step, not the standard yet:** they stay one-pass edits.
-When one or more parts of a large one keep failing, offer the tile method as a trial, and note the
-outcome under "Tested and open" in element-tiles.md.
+### Exception 2: an element that must be identical across images, by tile and mask
+For any kind of image (user, 2026-12-22). When the user wants an element to look exactly the same in
+several images of one view, draw it once and lay that one drawing into each of them by the same mask →
+[element-tiles.md](references/element-tiles.md) › Identical across images.
+Why: two passes never draw the same thing twice, even with the same words, model and reference.
 
-The rule's purpose holds inside the exception:
+**All other edits of renders and photos stay one-pass edits.** When one or more parts of a large image
+keep failing, offer the tile method as a trial, and note the outcome under "Tested and open" in
+element-tiles.md.
+
+The rule's purpose holds inside both exceptions:
 - Every tile is cut from the untouched original and passes the model once. A tile that is not
   right is run again from the original with a changed prompt, or with its fault cleaned out of the
   crop without AI.
@@ -129,7 +136,7 @@ A follow-up edit, small or large, is one more Change line in the same prompt, ru
 | Compare sheet | `references/result-check-and-retry.md` | `scripts/sheet.py` |
 | Google Earth screenshot: whole-image pass, list of flaws, trees by tile, mask and composite | `references/google-earth-screenshot.md` | `scripts/cut_tiles.py`, `scripts/blend_tree_tiles.py` (uses `tile_seams.py`, `band_blend.py`, `tree_masks.py`, `image_files.py`) |
 | Review of every joint between tiles, and how to fix what shows | `references/joint-review.md` | `scripts/review_joints.py` (uses `joint_faults.py`) |
-| Any other flawed element by tile and mask: cleaning the crop, zones, joints | `references/element-tiles.md` | `scripts/cut_tiles.py`, `scripts/blend_element_tiles.py` |
+| Any other element by tile and mask: cleaning the crop, zones, joints; identical across images | `references/element-tiles.md` | `scripts/cut_tiles.py`, `scripts/blend_element_tiles.py` |
 
 Run a script with `python -I <skill>/scripts/<name>.py --help` for its arguments.
 
