@@ -12,7 +12,7 @@ description: >-
   collage), also when the trees of such a picture came out oily, blurry or without leaves at full
   zoom: one whole-image pass, then its trees and every other flawed element (melted buildings, distorted
   cars, shabby yards, construction sites, garbled signs) by tiles, masks and compositing. Also when
-  something must look exactly the same in several images (the same people in a day and a night version).
+  something must look exactly the same in several images.
 ---
 <!-- bc-image-roaster-skill-loaded-marker -->
 

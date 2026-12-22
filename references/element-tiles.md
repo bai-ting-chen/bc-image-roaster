@@ -81,10 +81,10 @@ The script takes the ground's colour out of the edge pixels instead (`pymatting`
 tile that has a clean foot for the ground below, then lay the tree on top.
 
 ## Identical across images
-For several images of the same view, such as two times of day, in which an element must not change.
-1. Draw the element once, as a tile cut from the untouched original, in soft even light, so that no
-   sun or lamp is baked into it.
-2. Make one mask of it, by outline.
+For several images of the same view in which an element must not change.
+1. Draw the element once, from the untouched original, in soft even light, so that no light of one
+   image is baked into it. Draw it as a tile when its detail is small, otherwise in a whole-image pass.
+2. Make one mask of it: by outline, or from an ID channel when the original has one.
 3. Lay the same drawing with the same mask at the same pixels into every image. Never draw it again for
    the next image.
 4. Fit it to each image's light with smooth changes of brightness and colour only. An AI relight may
@@ -98,7 +98,8 @@ Add a line after each use, so the method grows from evidence. Keep it general: n
 |---|---|
 | Many elements in one picture | Works: one 8K street view, ten tiles, approved by the user (2026-12-17) |
 | Landscape or other views | Trees only, so far |
-| Renders | Works for people, furniture and planting kept identical in two times of day: two views, approved by the user (2026-12-22). Buildings open: a render's geometry is exact, so check first whether a tile keeps it |
+| Renders | Open. A render's geometry is exact: check first whether a tile keeps it |
+| One element identical across images | Works: one drawing, one mask, only light and colour fitted to each image; approved by the user (2026-12-22) |
 | Photos | Open. Grain and lens blur of the tile may not match the photo |
 | Pale, misty edge beside trees at 400 % | Solved by outline without bands; approved by the user on the test sheet (2026-12-17) |
 | Outlines from the segment model for other things | One run each (2026-12-17): row of shops with its garden good, single van good, row of houses sharp but the trees beside it lost, overlapping vehicles cut in half. $0.18 and one to three minutes each |
