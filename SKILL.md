@@ -6,7 +6,7 @@ description: >-
   detailed, runs each on both models, checks the six results for the change and for drift, puts
   them on one compare sheet with a recommendation for the user to pick, and retries from the pick. Use
   whenever the user wants to change something in an image (swap or remove an object, change a material, planting, sky,
-  light or season, add people), asks to "roast", touch up or AI-edit a picture, or hands over an
+  light or season, add people, take glare or hard sun off a cut-out person), asks to "roast", touch up or AI-edit a picture, or hands over an
   image-edit prompt to tighten, even if they do not name the skill or the model. Also the way to turn a
   Google Earth 3D screenshot or capture into a photograph (a photographic background for a render or
   collage), also when the trees of such a picture came out oily, blurry or without leaves at full
@@ -68,6 +68,10 @@ The rule's purpose holds inside the exception:
 ## Workflow
 A Google Earth screenshot: read [google-earth-screenshot.md](references/google-earth-screenshot.md)
 first. Its whole-image pass runs by the steps below; its trees and flawed elements follow that page.
+
+A cut-out photograph of a person whose light is to be fixed: the steps below, with
+[prompt-templates-per-edit.md](references/prompt-templates-per-edit.md) › Light on a photographed
+person for the input, the wording, the check and the cutout to hand back.
 
 1. **Read the image** at full size into a scene inventory: every target, look-alike and at-risk
    item, and the geometry a redraw could get wrong → [scene-inventory.md](references/scene-inventory.md).
