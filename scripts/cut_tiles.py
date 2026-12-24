@@ -1,4 +1,4 @@
-"""Cut tree tiles out of a screenshot and print their places for blend.json.
+"""Cut tiles out of the untouched original and print their places for blend.json or elements.json.
 
 A tile is 2720 x 1530 px: the size at which Nano Banana 3 draws a 16:9 picture (its 2K tier), so
 a tile drawn at 2K has one drawn pixel per pixel of the finished picture.
@@ -18,7 +18,7 @@ import argparse
 import json
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 TILE_SIZE_PX = (2720, 1530)
 MIN_OVERLAP_PX = 400  # less leaves the blend no room to cut between crowns
@@ -53,7 +53,7 @@ def main():
         parser.error("give either --top (a row of tiles) or --box (one crop)")
     if args.box and not args.name:
         parser.error("--box needs --name, so a second crop does not replace the first")
-    screenshot = Image.open(args.screenshot).convert("RGB")
+    screenshot = ImageOps.exif_transpose(Image.open(args.screenshot)).convert("RGB")
     if args.box:
         named_boxes = [(args.name, tuple(args.box))]
     else:

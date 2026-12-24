@@ -22,9 +22,8 @@ changed is not a pass just because it drifted little.
    - nothing added, nothing moved, framing the same;
    - sun direction and shadow direction as in the inventory's Light line: the same in every try
      on the sheet, so tries are compared under one light;
-   - every Geometry line of the inventory still true
-     ([scene-inventory.md](scene-inventory.md)), checked in crops of the whole image, not only
-     around the changed parts;
+   - every Geometry line of the inventory still true ([scene-inventory.md](scene-inventory.md)), checked in
+     crops of the whole image, not only around the changed parts;
    - every part on the passed list (below) still as good as in the best try;
    - a dark or uneven patch: crop the input at the same place first. The models deepen small tone
      differences (a strip 10 % darker in the input came back 35 % darker), so a faint dip in the
@@ -66,18 +65,20 @@ After the six ladder tries are checked:
 - **Fail, one local part or the whole image:** revise the picked try's prompt and send the original
   again (SKILL.md › Hard rule); look up the failure in [prompt-writing.md](prompt-writing.md) ›
   Failure → prompt fix. One revised prompt, one run, then check.
-- **Model for retries:** the picked try's model. Switch to the other model, without asking, when
-  the same part failed twice after prompt fixes. Name the model in the sheet label and the log,
-  and tell the user which part kept failing.
+- **Model for retries:** the picked try's model. Switch to the other model, without asking, when the same
+  part failed twice after prompt fixes. Name the model in the sheet label and the log, and tell the user
+  which part kept failing. GPT Image has no size tier to choose here. When the user wants a picked GPT try
+  larger, offer its prompt on Nano Banana 3 at the tier that is wanted, from the original, and say that the
+  drawing can differ.
 - **Exact tones:** a number like "15 % lighter" is not reached; the model lands near "lighter"
   (asked 1.15, measured 1.7–2.0 on four tries). Say this before running, describe the tone in words
   ("one shade lighter, almost the same colour"), and when the user needs the exact value, offer a
   tone fix in an image editor.
-- **Small text:** NB2 and Pro garbled it in 16 of 16 runs and GPT Image 2.6 in its one test;
-  Nano Banana 3 kept it readable in the one test so far. Check every visible text in a crop. Do not retry for broken text; tell the user
-  which text broke, they fix it outside this skill.
+- **Small text:** NB2 and Pro garbled it in 16 of 16 runs and GPT Image 2.6 in its one test; Nano Banana 3
+  kept it readable in the one test so far. Check every visible text in a crop. Do not retry for broken text;
+  tell the user which text broke, they fix it outside this skill.
 
 ## Deliver
-Rebuild the sheet with `sheet.py` when retries were added (input, the ladder, every retry), labels
-like `try-04 nb3 pass (from structured nb3)`. Delete `input.jpg`, the
-prepared references and any crop sheets; keep the tries, `sheet.jpg` and `log.md`.
+Rebuild the sheet with `sheet.py` when retries were added (input, the ladder, every retry), labels like
+`try-04 nb3 pass (from structured nb3)`. Delete `input.jpg`, the prepared references and any crop sheets;
+keep the tries, `sheet.jpg` and `log.md`.

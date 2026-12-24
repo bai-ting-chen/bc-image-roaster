@@ -40,8 +40,7 @@ enlargement takes no prompt and no reference images (Google's launch post and pr
 2026-12-08). Buildings and large shapes survive it. Fine texture that was drawn small does not:
 foliage comes out soft and oily at full zoom, whatever the prompt says. The size at which
 something is drawn sets its detail: a 2720 x 1530 crop run at `2K` is drawn at one pixel per
-pixel, a 1360 x 765 crop at twice its size. For the trees of a Google Earth screenshot this is a
-method of its own → [google-earth-screenshot.md](google-earth-screenshot.md).
+pixel, a 1360 x 765 crop at twice its size. This is what tiles are for → [tile-and-mask.md](tile-and-mask.md).
 
 `1K` only when the user asks for a quick look. The ladder runs at the chosen tier: a try judged at
 a lower tier can come out differently at a higher one.
@@ -56,7 +55,7 @@ Check Rook first (`rhino_ping`); pass `port` on every call when several Rhino wi
 1. **Import** the prepared `input.jpg` (from `scripts/prep_input.py`) and any references with
    `rhino_vision_import_image`; keep each `artifact_id`.
 2. **Estimate** with `rhino_image_estimate`, then **submit** with `rhino_generate_image`; same
-   arguments in both. Submit three jobs, then the other three as the first ones finish (Limits):
+   arguments in both. At most three jobs at once (Limits): the ladder's six go in two waves:
 
 | Argument | Nano Banana 3 | GPT Image 2.6 |
 |---|---|---|
@@ -83,7 +82,7 @@ Label the try `nb2`; its output comes back at about half the width of a large in
 ## Outlines: `google/nano-banana-3/segment`
 Returns the named subject on a transparent background, in place; its transparency serves as a
 mask. Used for trees and for other elements laid in by outline
-([element-tiles.md](element-tiles.md) › By zone or by outline). Same import, estimate, submit and
+([tile-and-mask.md](tile-and-mask.md) › By zone or by outline). Same import, estimate, submit and
 wait as above, with: `operation` `image_to_image`; `media` the primary image only; `prompt` what
 to cut out and what to leave ("... Nothing else: no lawn, no roads, no buildings, no sky.");
 `resolution` and `aspect_ratio` those of the image; `options`

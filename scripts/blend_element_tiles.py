@@ -3,13 +3,18 @@
 Each tile is a crop of the untouched original that the AI turned into a photograph on its own.
 The zone you draw around an element says what must come from the tile; the script then finds the
 joint itself, outside that zone, where tile and picture differ least, so it runs along kerbs,
-shade and plain ground instead of through an object. references/element-tiles.md explains the method. For
+shade and plain ground instead of through an object. references/tile-and-mask.md explains the method. For
 rows of overlapping tree tiles use blend_tree_tiles.py.
 
-    python blend_element_tiles.py elements.json result.jpg
+    python blend_element_tiles.py elements.json result.png
+
+A .png result keeps the pixels it does not change exactly; a .jpg changes them all a little. Pictures are read
+as 8 bits a channel, without transparency or colour profile.
 
 elements.json, file paths relative to it, all places in pixels of the finished picture:
   base      the picture the elements are laid into
+  may_change  optional: polygons outside which every pixel stays the base's, as does what is in_front;
+            the result must then be a .png
   elements  laid in one after the other, the last on top:
     file, left, top  the tile and its place
     width            its width in the finished picture; the tile is scaled to it
@@ -37,7 +42,8 @@ from scipy import ndimage
 sys.path.insert(0, str(Path(__file__).parent))  # the skill runs scripts with python -I
 
 from band_blend import BLEND_REACH_PX, band_blend
-from image_files import read_alpha, read_image, write_jpeg
+from image_files import read_alpha, read_image, write_image
+from masks import ellipse, polygon_mask
 
 DIFFERENCE_BLUR_PX = 3  # the joint reacts to shapes, not to grain
 INSIDE, OUTSIDE = 1, 2
@@ -51,16 +57,6 @@ def scaled_tile(path, width):
     height = round(tile.shape[0] * width / tile.shape[1])
     method = cv2.INTER_AREA if width < tile.shape[1] else cv2.INTER_LANCZOS4
     return cv2.resize(tile, (width, height), interpolation=method)
-
-
-def polygon_mask(shape, polygon, left, top):
-    mask = np.zeros(shape, np.uint8)
-    cv2.fillPoly(mask, [np.array(polygon, np.int32) - (left, top)], 255)
-    return mask
-
-
-def ellipse(reach_px):
-    return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * reach_px + 1,) * 2)
 
 
 def distance_to_tile_border(shape, left, top, picture_shape):
@@ -87,6 +83,8 @@ def joint_of_least_difference(tile_bgr, picture_bgr, zone, reach):
 
 
 def match_tone(tile_bgr, picture_bgr, ring, strength=1.0):
+    if not ring.any():
+        return tile_bgr
     tile_lab = cv2.cvtColor(tile_bgr, cv2.COLOR_BGR2LAB).astype(np.float32)
     picture_lab = cv2.cvtColor(picture_bgr, cv2.COLOR_BGR2LAB).astype(np.float32)
     tile_lab += strength * np.median(picture_lab[ring] - tile_lab[ring], axis=0)
@@ -125,27 +123,33 @@ class Layer:
     taken: np.ndarray  # 255 where the tile is taken
     visible: np.ndarray  # True where the element itself is seen
     result: np.ndarray
+    kept: np.ndarray | None  # True where the picture had to stay exactly as it was; None without may_change
 
 
-def lay_in(picture, element, folder):
+def lay_in(picture, element, folder, may_change=None):
     tile = scaled_tile(folder / element["file"], element["width"])
     tile_size = tile.shape[1::-1]
-    left, top = element["left"], element["top"]
+    left, top = max(0, element["left"]), max(0, element["top"])
+    in_picture = (slice(top - element["top"], None), slice(left - element["left"], None))
+    tile = tile[in_picture]
     rows, columns = slice(top, top + tile.shape[0]), slice(left, left + tile.shape[1])
     part = picture[rows, columns].copy()
     tile = tile[: part.shape[0], : part.shape[1]]
-    zone = polygon_mask(part.shape[:2], element["zone"], left, top)
+    zone = polygon_mask(part.shape[:2], [element["zone"]], left, top)
     reach_px = element.get("reach_px", 60)
     reach = cv2.dilate(zone, ellipse(reach_px))
-    for polygon in element.get("in_front", []):
-        stays = polygon_mask(part.shape[:2], polygon, left, top) > 0
-        zone[stays] = reach[stays] = 0
+    stays = polygon_mask(part.shape[:2], element.get("in_front", []), left, top) > 0
+    zone[stays] = reach[stays] = 0
     from_border = distance_to_tile_border(part.shape[:2], left, top, picture.shape[:2])
     zone[from_border < BORDER_FADE_PX / 2] = reach[from_border < BORDER_FADE_PX / 2] = 0
+    tone_ring = (reach > 0) & (zone == 0)
+    if may_change is not None:  # the tone is still read around the zone; only the joint and the pixels are held back
+        stays |= polygon_mask(part.shape[:2], may_change, left, top) == 0
+        zone[stays] = reach[stays] = 0
     match_strength = element.get("match_colours", 1.0)
     if "outline" in element:
         alpha = cv2.resize(read_alpha(folder / element["outline"]), tile_size, interpolation=cv2.INTER_AREA)
-        alpha = alpha[: part.shape[0], : part.shape[1]]
+        alpha = alpha[in_picture][: part.shape[0], : part.shape[1]]
         # Beside the element this now equals the picture, so the joint shows only where it crosses a neighbour.
         tile = lay_on_outline(part, tile, alpha, match_strength)
         taken = joint_of_least_difference(tile, part, zone, reach)
@@ -153,24 +157,29 @@ def lay_in(picture, element, folder):
         result = (part * (1 - share) + tile * share).astype(np.uint8)
         visible = (taken > 0) & (alpha > 127)
     else:
-        tile = match_tone(tile, part, (reach > 0) & (zone == 0), match_strength)
+        tile = match_tone(tile, part, tone_ring, match_strength)
         taken = joint_of_least_difference(tile, part, zone, reach)
         result = blend_in_bands(part, tile, taken, reach_px, from_border)
         visible = taken > 0
+    if may_change is not None:
+        result[stays] = part[stays]  # a feather or a broad band can spread past the joint
     picture[rows, columns] = result
-    return Layer(rows, columns, part, tile, taken, visible, result)
+    return Layer(rows, columns, part, tile, taken, visible, result, stays if may_change is not None else None)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("settings", type=Path, help="elements.json")
-    parser.add_argument("result", type=Path, help="the finished picture, a .jpg")
+    parser.add_argument("result", type=Path, help="the finished picture, .png (lossless) or .jpg")
     args = parser.parse_args()
     settings, folder = json.loads(args.settings.read_text(encoding="utf-8")), args.settings.parent
+    may_change = settings.get("may_change")
+    if may_change is not None and args.result.suffix.lower() != ".png":
+        parser.error("with may_change the result must be a .png: a .jpg changes nearly every pixel a little")
     picture = read_image(folder / settings["base"])
     for element in settings["elements"]:
-        lay_in(picture, element, folder)
-    write_jpeg(args.result, picture)
+        lay_in(picture, element, folder, may_change)
+    write_image(args.result, picture)
 
 
 if __name__ == "__main__":

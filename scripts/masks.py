@@ -1,4 +1,4 @@
-"""Masks for tree tiles: foliage by its colour, and polygons given as shares of the image."""
+"""Masks for laying tiles in: polygons, round reaches, and foliage by its colour."""
 
 import cv2
 import numpy as np
@@ -10,12 +10,16 @@ GAP_CLOSING_PX = 21  # dark gaps between branches up to this width count as tree
 SPECK_OPENING_PX = 15  # smaller patches, such as lit windows, are dropped
 
 
-def polygon_mask(height, width, polygons):
-    """255 inside polygons given as shares of the image width and height."""
-    mask = np.zeros((height, width), np.uint8)
+def ellipse(reach_px):
+    """The kernel that grows or shrinks a mask by reach_px on every side."""
+    return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * reach_px + 1,) * 2)
+
+
+def polygon_mask(shape, polygons, left=0, top=0):
+    """255 inside the polygons, given in pixels of a picture in which the mask starts at left, top."""
+    mask = np.zeros(shape, np.uint8)
     for polygon in polygons:
-        corners = np.array([[x * width, y * height] for x, y in polygon], np.int32)
-        cv2.fillPoly(mask, [corners], 255)
+        cv2.fillPoly(mask, [np.array(polygon, np.int32) - (left, top)], 255)
     return mask
 
 

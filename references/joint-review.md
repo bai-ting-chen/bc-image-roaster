@@ -2,7 +2,10 @@
 
 Run it after every blend of tiles, without being asked (user, 2026-12-17: the user should not have to
 find seams by eye). It is done when one full round finds nothing left to fix. The script finds the
-places; you judge them, because a number cannot tell a half car from a whole one.
+places; you judge them, because a number cannot tell a half car from a whole one. It reads the
+`elements.json` of `blend_element_tiles.py`, and with `may_change` in it also measures where that limit cut the
+blend, and fails when a pixel that had to stay was changed; rows of tree tiles are checked by
+[google-earth-screenshot.md](ways/google-earth-screenshot.md) › Trees, step 6.
 
 ## The round
 1. **Measure:** `scripts/review_joints.py elements.json finished.jpg review/`, on the picture after
@@ -14,8 +17,7 @@ places; you judge them, because a number cannot tell a half car from a whole one
    - Is each thing whole: car, lamp post, trunk, umbrella, window, roof corner?
    - Do lines run on: kerb, road marking, cornice, fence, paving joint?
    - Is there a step in tone or grain, also in the brightened half?
-   - Is an edge misty, doubled or smeared?
-   Most places are harmless: a real edge, one crown before another.
+   - Is an edge misty, doubled or smeared? Most places are harmless: a real edge, one crown before another.
 3. **Fix** each real fault, by the table below.
 4. **Blend and measure again.** Look at all places once more, not only at the repaired ones: moving a joint
    makes new places. Make sure that the sheets are from this run before judging them.
@@ -40,8 +42,8 @@ Stop and tell the user when a fault is still there after three rounds. Report ho
 at, what was real and what was done, with a before and after sheet of the larger ones.
 
 ## How it measures
-`scripts/joint_faults.py` compares the result with the two pictures it was joined from, so that a real
-edge in the picture does not count. Kinds: tone step, tone mismatch (what the blend had to bridge),
-broken shape (edges that do not meet), blur, cut at tile border. The limits were set on a seam a
-user had found, with clean road beside it; they are low on purpose. If the user finds a seam that is not
-on the list, measure that place and lower the limit, then add a line here.
+`scripts/joint_faults.py` compares the result with the two pictures it was joined from, so that a real edge
+in the picture does not count. Kinds: tone step, tone mismatch (what the blend had to bridge), broken shape
+(edges that do not meet), blur, cut at tile border, cut at limit (`may_change`, `in_front`). The limits were
+set on a seam a user had found, with clean road beside it; they are low on purpose. If the user finds a seam
+that is not on the list, measure that place and lower the limit, then add a line here.

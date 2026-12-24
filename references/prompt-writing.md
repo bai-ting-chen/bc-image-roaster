@@ -18,11 +18,11 @@ Keep: <look-alikes and at-risk items, by name and position>. Keep the rest uncha
 Leave out lines that have nothing to say. One simple change may fit in one Change line and Keep.
 
 ## Prompt ladder
-Every edit starts with three prompts written from the same edit spec. They differ only in how much
-the words control; the facts (targets, names, references, decisions) are the same in all three.
-Why: how much wording an edit needs is not known in advance. A short prompt leaves the model room
-to make the image look right; a long one holds more in place but can make it stiff or literal.
-Running all three shows which level this edit needs.
+Every edit in the normal way starts with three prompts written from the same edit spec; a way that asks for
+one prompt takes the structured rung. They differ only in how much the words control; the facts (targets,
+names, references, decisions) are the same in all three. Why: how much wording an edit needs is not known in
+advance. A short prompt leaves the model room to make the image look right; a long one holds more in place
+but can make it stiff or literal. Running all three shows which level this edit needs.
 
 | Rung | Form | Length |
 |---|---|---|

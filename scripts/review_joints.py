@@ -7,6 +7,8 @@ retouching and grading, at the same size. Every pixel of every visible joint is 
 (joint_faults.py). The limits are low on purpose: the list holds harmless places too, and each one
 has to be looked at. references/joint-review.md says how to judge and fix them.
 --also adds places retouched by hand, which have no joint; repeat it for each.
+With may_change in elements.json the joints are measured on the finished picture itself, and the script
+fails when one pixel differs that had to stay: outside may_change, or in_front of an element.
 
 Writes into review/:
   spots.json     per place: number, window, kinds with their score (1 is the limit), tiles
@@ -26,8 +28,9 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))  # the skill runs scripts with python -I
 
 from blend_element_tiles import lay_in
-from image_files import read_image, write_jpeg
+from image_files import read_image, write_image
 from joint_faults import faults_of, joint_line
+from masks import polygon_mask
 
 CELL_PX = 200  # faults in one cell of this size are one place
 WINDOW_PX = 240
@@ -39,14 +42,14 @@ OVERVIEW_WIDTH_PX = 2400
 
 
 def lay_in_all(settings, folder):
-    """The layers, and per pixel the number of the last tile seen there."""
+    """The layers, per pixel the number of the last tile seen there, and the picture they make."""
     picture = read_image(folder / settings["base"])
     owner, layers = np.zeros(picture.shape[:2], np.int16), []
     for number, element in enumerate(settings["elements"], 1):
-        layer = lay_in(picture, element, folder)
+        layer = lay_in(picture, element, folder, settings.get("may_change"))
         owner[layer.rows, layer.columns][layer.visible] = number
         layers.append(layer)
-    return layers, owner
+    return layers, owner, picture
 
 
 def gather_spots(faults_per_tile):
@@ -67,6 +70,14 @@ def gather_spots(faults_per_tile):
                       "kinds": dict(sorted(kinds.items(), key=lambda item: -item[1])),
                       "tiles": sorted({part[0] for part in parts})})
     return sorted(spots, key=lambda spot: -max(spot["kinds"].values()))
+
+
+def changed_where_kept(finished, blended, layers, may_change):
+    """How many pixels were changed after the blend in places that had to stay."""
+    kept = polygon_mask(blended.shape[:2], may_change) == 0
+    for layer in layers:
+        kept[layer.rows, layer.columns] |= layer.kept
+    return np.count_nonzero((finished != blended).any(axis=2) & kept)
 
 
 def brighten_shadows(image):
@@ -91,7 +102,7 @@ def write_sheets(finished, spots, folder):
         panels = [spot_panel(finished, spot) for spot in spots[first:first + SPOTS_PER_SHEET]]
         panels += [np.full_like(panels[0], 255)] * (-len(panels) % SHEET_COLUMNS)
         rows = [np.hstack(panels[index:index + SHEET_COLUMNS]) for index in range(0, len(panels), SHEET_COLUMNS)]
-        write_jpeg(folder / f"sheet-{first // SPOTS_PER_SHEET + 1:02}.jpg", np.vstack(rows))
+        write_image(folder / f"sheet-{first // SPOTS_PER_SHEET + 1:02}.jpg", np.vstack(rows))
 
 
 def write_overview(finished, layers, owner, faults_per_tile, spots, path):
@@ -109,7 +120,7 @@ def write_overview(finished, layers, owner, faults_per_tile, spots, path):
     for spot in spots:
         place = tuple(int(value * scale) for value in spot["centre"])
         cv2.putText(overview, str(spot["number"]), place, cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2, cv2.LINE_AA)
-    write_jpeg(path, overview)
+    write_image(path, overview)
 
 
 def main():
@@ -120,9 +131,12 @@ def main():
     parser.add_argument("--also", type=int, nargs=4, action="append", default=[], metavar=("LEFT", "TOP", "RIGHT", "BOTTOM"))
     args = parser.parse_args()
     settings, finished = json.loads(args.settings.read_text(encoding="utf-8")), read_image(args.finished)
-    layers, owner = lay_in_all(settings, args.settings.parent)
+    layers, owner, blended = lay_in_all(settings, args.settings.parent)
     if finished.shape[:2] != owner.shape:
         raise SystemExit(f"{args.finished} is {finished.shape[1]} x {finished.shape[0]} px, the blend {owner.shape[1]} x {owner.shape[0]} px.")
+    if "may_change" in settings:  # nothing was graded afterwards, so retouching can be measured as it is
+        for layer in layers:
+            layer.result = finished[layer.rows, layer.columns]
     faults_per_tile = [(Path(element["file"]).stem, faults_of(layer, owner[layer.rows, layer.columns] > number, owner.shape))
                        for number, (element, layer) in enumerate(zip(settings["elements"], layers), 1)]
     spots = gather_spots(faults_per_tile)
@@ -135,6 +149,11 @@ def main():
     write_sheets(finished, spots, args.review_dir)
     write_overview(finished, layers, owner, faults_per_tile, spots, args.review_dir / "overview.jpg")
     print(f"{len(spots)} places to look at, {-(-len(spots) // SPOTS_PER_SHEET)} sheets in {args.review_dir}")
+    if "may_change" in settings:
+        count = changed_where_kept(finished, blended, layers, settings["may_change"])
+        if count:
+            raise SystemExit(f"{count} pixels are changed outside may_change or in_front of an element. They must stay.")
+        print("Every pixel that had to stay is unchanged.")
 
 
 if __name__ == "__main__":

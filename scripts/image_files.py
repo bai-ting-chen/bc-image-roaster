@@ -1,5 +1,7 @@
 """Read and write images at any path. OpenCV's own imread fails on paths with non-ASCII letters."""
 
+from pathlib import Path
+
 import cv2
 import numpy as np
 
@@ -19,6 +21,10 @@ def read_alpha(image_path):
     return cut_out[..., 3]
 
 
-def write_jpeg(image_path, image_bgr):
-    encoded = cv2.imencode(".jpg", image_bgr, [cv2.IMWRITE_JPEG_QUALITY, 95])[1]
-    encoded.tofile(str(image_path))
+def write_image(image_path, image_bgr):
+    """.png keeps every pixel; .jpg is smaller and changes them all a little."""
+    suffix = Path(image_path).suffix.lower()
+    if suffix not in (".png", ".jpg"):
+        raise SystemExit(f"{image_path}: give the result as .png or .jpg.")
+    options = [cv2.IMWRITE_JPEG_QUALITY, 95] if suffix == ".jpg" else []
+    cv2.imencode(suffix, image_bgr, options)[1].tofile(str(image_path))

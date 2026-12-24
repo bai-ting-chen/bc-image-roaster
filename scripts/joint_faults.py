@@ -117,11 +117,26 @@ def cut_at_tile_border(layer, covered, picture_shape):
     return x, y, score
 
 
+def cut_at_limit(layer, covered):
+    """Where may_change or in_front stops the blend, it must have faded out; otherwise its line shows."""
+    may_change = np.where(layer.kept, 0, 255).astype(np.uint8)
+    line = (may_change > 0) & (cv2.erode(may_change, np.ones((3, 3), np.uint8)) == 0) & ~covered
+    y, x = np.nonzero(line)
+    if not len(x):
+        return x, y, np.zeros(0, np.float32)
+    result, below = lab(layer.result), lab(layer.below)
+    change = along_line((result - below)[y, x], x, y, may_change.shape, TONE_ALONG_PX)
+    shown = 1 / (1 + texture(result[..., 0])[y, x] / HIDING_TEXTURE)
+    return x, y, np.linalg.norm(change.reshape(-1, 3), axis=1) * shown / MAX_TONE_STEP
+
+
 def faults_of(layer, covered, picture_shape):
     """covered: True where a later tile lies over this one."""
     left, top = layer.columns.start, layer.rows.start
     y, x = np.nonzero(joint_line(layer, covered))
     measured = [(kind, x, y, score) for kind, score in scores_along(layer, x, y).items()] if len(x) else []
     measured.append(("cut at tile border", *cut_at_tile_border(layer, covered, picture_shape)))
+    if layer.kept is not None:
+        measured.append(("cut at limit", *cut_at_limit(layer, covered)))
     return [Fault(kind, left + x[score > 1], top + y[score > 1], score[score > 1])
             for kind, x, y, score in measured if (score > 1).any()]

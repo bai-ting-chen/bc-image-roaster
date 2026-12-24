@@ -1,21 +1,39 @@
-# Element tiles: redraw any part of an image by tile and mask
+# Tile and mask: draw one part of a picture by itself and lay it in
 
-The standard way to repair every flawed element of a Google Earth screenshot after its whole-image
-pass: a building, vehicles, a yard, a construction site, a street, a sign. Also the standard way, on any
-image, to keep an element identical across images (below). For anything else on another image it is a
-trial (SKILL.md › Exception 2): say so, and check the first tile's joint before making the rest.
+The shared method of the ways that change parts of a picture instead of redrawing the whole
+(SKILL.md › Choose the way). The page of the way says what gets a tile, how many tries, and where
+to stop for the user; this page says how a tile is made and laid in.
 
 Why it works: a tile is drawn at the model's full size for that part alone
 ([model-and-rook-call.md](model-and-rook-call.md) › Resolution), and the rest of the picture is
 not redrawn at all.
 
-The Hard rule holds (SKILL.md): every tile is cut from the untouched original and passes the model
-once. A wrong tile is run again from the original. An outline pass gives a mask, never pixels.
+## The rule for tiles
+The Hard rule (SKILL.md), for tiles:
+- **Every tile is cut from the untouched original and passes the model once.** A tile that is not
+  right is run again from the original with a changed prompt, or with its fault cleaned out of the
+  crop without AI (step 3).
+- **A finished tile passes once more only for its outline,** which is used as a mask. No pixel of
+  that pass enters the picture.
+- **The base,** the picture the tiles are laid into, is the original or a try the user picked. It
+  never goes to the model.
+
+### A try as base
+A tile's `left`, `top` and `width` are in pixels of the base. A try often has another size than the original and
+may have shifted. `scripts/compare.py <original> <try> <dir> --no-crops` writes `scale`, `shift_fraction_x` and
+`shift_fraction_y` to `drift.json`. For a tile at `x`, `width` in an original `original_width` wide:
+```text
+ratio = try_width / original_width
+left  = (scale * x + (1 - scale) * original_width / 2 + shift_fraction_x * original_width) * ratio
+width = scale * width * ratio
+```
+and the same for `top` with the heights; round to whole pixels. This is right to about a thousandth of the
+picture: finish by comparing fixed edges beside the element at full size. If they do not meet, the try is no
+base.
 
 ## Steps
-1. **Take the list of flaws** ([google-earth-screenshot.md](google-earth-screenshot.md)) with the user's
-   remarks, and give each a tile. Put things that touch or
-   share a ground in one tile, so that they come from one drawing. Two tiles do not know each other.
+1. **List the tiles,** with the user's remarks. Put things that touch or share a ground in one tile, so that
+   they come from one drawing. Two tiles do not know each other.
 2. **Cut the tile** from the original (`scripts/cut_tiles.py ... --box`) with room around the element:
 
    | Element | Crop | Run at |
@@ -37,25 +55,31 @@ once. A wrong tile is run again from the original. An outline pass gives a mask,
    | A thing too broken to read | draw its plain shape: a straight grey bar became a real boom lift |
 
    This is still the original with its faults removed, not an AI result.
-4. **Prompt:** the opening and ending of the whole-image pass, with the same light references, and
-   one sentence per thing. Say what a puzzling shape really is: double walls on a roof came out
-   right once they were called an unfinished swimming pool. Give the new design in full when the
-   user asks for one, with "same footprint, no taller than now".
-5. **Blend:** `scripts/blend_element_tiles.py elements.json result.jpg`; its fields are at the top of
-   the script. Lay large things first and what stands in front last. Each element goes in one of
-   two ways (next section): by zone, with its ground, or by outline, without it.
-6. **Review every joint** and fix what shows, until one round is clean → [joint-review.md](joint-review.md).
+4. **Prompt** by the way's page, one sentence per thing. Say what a puzzling shape really is: double walls
+   on a roof came out right once they were called an unfinished swimming pool. Give the new design in full
+   when the user asks for one, with "same footprint, no taller than now". Run on `google/nano-banana-3`, the
+   tile's ratio, thinking high ([model-and-rook-call.md](model-and-rook-call.md) › The call).
+5. **Outline,** for an element that goes in without its ground (next section):
+   [model-and-rook-call.md](model-and-rook-call.md) › Outlines.
+6. **Blend:** `scripts/blend_element_tiles.py elements.json result.png`; its fields are at the top of
+   the script. Lay large things first and what stands in front last. With several tiles, check the
+   joint of the first before making the rest. A blend by zone spreads beyond the zone; where the rest has to
+   stay exactly as it is, set `may_change` and save as `.png` (a `.jpg` changes nearly every pixel a little).
+   The script works in 8 bits a channel, without transparency or colour profile: if the base has more, say so.
+7. **Small leftovers** (number plates, stickers, far signs): fill with the surface beside them, without AI, inside
+   `may_change` where it is set.
+8. **Review every joint** and fix what shows, until one round is clean → [joint-review.md](joint-review.md).
    Check garbled plates and signs at the same time.
-7. **Small leftovers** (number plates, stickers, far signs): fill with the surface beside them, without AI.
-8. **Log** each prompt, what was done to the crop, each place and zone, so that one tile can be run again.
+9. **Log** each prompt, what was done to the crop, each place, zone and blend setting, so that one tile
+   can be run again.
 
 If other layers are fitted to the picture (a cut edge, a render set into it), compare that edge
 before and after: it must not move.
 
 Tell the user which parts are invented: a tile draws a convincing building that may not exist.
 
-Cost: $0.18 a tile, $0.18 an outline, $0.30 a 4K tile, at most. Ten elements with retries: about
-$3.50 and an hour.
+**Cost,** quoted maximum: a tile $0.18 at `2K`, $0.30 at `4K`, and its outline the same again; about a
+minute each. Ten elements with retries: about $3.50 and an hour. Blending is free.
 
 ## By zone or by outline
 Ask one question: should the tile's ground come along?
@@ -80,17 +104,6 @@ The script takes the ground's colour out of the edge pixels instead (`pymatting`
 **What is behind it must be whole first:** when the foot of a tree shows torn ground, take the
 tile that has a clean foot for the ground below, then lay the tree on top.
 
-## Identical across images
-For several images of the same view in which an element must not change.
-1. Draw the element once, from the untouched original, in soft even light, so that no light of one
-   image is baked into it. Draw it as a tile when its detail is small, otherwise in a whole-image pass.
-2. Make one mask of it: by outline, or from an ID channel when the original has one.
-3. Lay the same drawing with the same mask at the same pixels into every image. Never draw it again for
-   the next image.
-4. Fit it to each image's light with smooth changes of brightness and colour only. An AI relight may
-   show how the light should fall, but none of its pixels enter the picture: it redraws the details.
-5. Check the images side by side at full size: same outline, same details, no shift, no old edge around it.
-
 ## Tested and open
 Add a line after each use, so the method grows from evidence. Keep it general: no project names.
 
@@ -98,7 +111,7 @@ Add a line after each use, so the method grows from evidence. Keep it general: n
 |---|---|
 | Many elements in one picture | Works: one 8K street view, ten tiles, approved by the user (2026-12-17) |
 | Landscape or other views | Trees only, so far |
-| Renders | Open. A render's geometry is exact: check first whether a tile keeps it |
+| Renders in general | Open. A render's geometry is exact: check first whether a tile keeps it |
 | One element identical across images | Works: one drawing, one mask, only light and colour fitted to each image; approved by the user (2026-12-22) |
 | Photos | Open. Grain and lens blur of the tile may not match the photo |
 | Pale, misty edge beside trees at 400 % | Solved by outline without bands; approved by the user on the test sheet (2026-12-17) |

@@ -2,84 +2,73 @@
 name: bc-image-roaster
 description: >-
   Quick AI edits of an existing image (render, viewport capture or photo) with Nano Banana 3 and
-  GPT Image 2.6 through Rook: turns the user's rough request into three edit prompts from simple to
-  detailed, runs each on both models, checks the six results for the change and for drift, puts
-  them on one compare sheet with a recommendation for the user to pick, and retries from the pick. Use
-  whenever the user wants to change something in an image (swap or remove an object, change a material, planting, sky,
-  light or season, add people, take glare or hard sun off a cut-out person), asks to "roast", touch up or AI-edit a picture, or hands over an
-  image-edit prompt to tighten, even if they do not name the skill or the model. Also the way to turn a
-  Google Earth 3D screenshot or capture into a photograph (a photographic background for a render or
-  collage), also when the trees of such a picture came out oily, blurry or without leaves at full
-  zoom: one whole-image pass, then its trees and every other flawed element (melted buildings, distorted
-  cars, shabby yards, construction sites, garbled signs) by tiles, masks and compositing. Also when
-  something must look exactly the same in several images.
+  GPT Image 2.6 through Rook. Use whenever the user wants to change something in an image (swap, add or
+  remove an object, change a material, planting, sky, light or season, add people), asks to "roast",
+  enhance, touch up or AI-edit a picture, or hands over an image-edit prompt to tighten, even if they do
+  not name the skill or the model: three prompts on two models, checked, on one compare sheet for the
+  user to pick. Also for the cases with a way of their own: turn a Google Earth 3D screenshot into a
+  photograph, or mend its oily trees and melted buildings; change only one element by clip mask while
+  the rest of the picture stays exactly as it is; make something look exactly the same in several images;
+  take glare or hard sun off a cut-out person; make the tree bark in a finished render look real. Not for
+  taking the Google Earth screenshot itself or for rendering.
 ---
 <!-- bc-image-roaster-skill-loaded-marker -->
 
 # bc-image-roaster
 
 Light, fast edits on top of an existing image. The core is the prompt, because the user writes
-rough English (not their first language). By default no compositing or masking: drift is fought
-with wording, checking and retries. Two cases use tiles and masks: a Google Earth screenshot, and
-any images in which an element must stay identical.
+rough English (not their first language). The normal way redraws the whole image in one pass and fights
+drift with wording, checking and retries. A few kinds of request have a way of their own.
 Read the reference named in the step you are in.
 
 ## Hard rule: the original goes in, once per prompt
-This is the default for every edit. Every AI edit takes the whole, untouched original image as its primary image and passes it through
-the model once. When the result is not right, change only the prompt and send the original again.
+Every AI edit starts from the untouched original image and passes it through the model once. When the
+result is not right, change only the prompt and send the original again.
 
 - Never send an AI result back in, whole or cropped, for any reason: not for a small local fix, a
-  follow-up, or an upscale.
-- Do not crop a part, edit it and lay it over the image, except by the tile method below.
-- Only the user can lift this, by asking for it in that request. Two cases are lifted for good:
-  the exceptions below.
+  follow-up, a repair, or an upscale.
+- The original goes in whole. Do not crop a part, edit it and lay it over the image, except in a way (next
+  section) that works with tiles. Prepared without AI (resized, laid on a plain ground, a fault cleaned out
+  of a crop) it is still the original.
+- A finished drawing may go in once more only for its outline. That pass gives a mask, and no pixel of it
+  enters the picture.
+- Only the user can lift this, by asking for exactly that in the request ("run try 2 through the model
+  again"). "Make it sharper" or "fix the car" does not lift it. Before a lifted run, say in one line what it
+  costs, drift and an over-processed look, and that a run from the original is the other choice. Then one
+  run, checked against that try and the original.
 
 Why: every pass redraws the whole picture a little. Passes on top of passes drift away from the
 original and build up an over-processed look that cannot be taken out again. With one pass, every
 result is one step from the original, however many rounds it took to get the prompt right.
 
-### Exception 1: a Google Earth screenshot, by tile and mask
-After its whole-image pass, every tree (user, 2026-12-16) and every other flawed element (user,
-2026-12-17: buildings, vehicles, yards, construction sites, signs, streets) is redrawn as a tile
-and laid in by a mask. Do this without being asked → [google-earth-screenshot.md](references/google-earth-screenshot.md)
-for the order of work and the trees, [element-tiles.md](references/element-tiles.md) for everything else.
-Why: the scan is broken in many places at once, and no single pass gets them all right; Nano
-Banana 3 also draws at 2K and only enlarges to 8K, so what is small in the picture stays soft. A
-tile draws one part at full pixel size and leaves the parts that already pass alone.
+## Choose the way
+Decide by what the user wants to come out, not by what is in the picture. Take the first row that fits, say
+which one it is, and read its page: it says what replaces the normal steps, how many images and what they
+cost. When none fits, take the normal way; it needs none of these pages.
 
-### Exception 2: an element that must be identical across images, by tile and mask
-For any kind of image (user, 2026-12-22). When the user wants an element to look exactly the same in
-several images of one view, draw it once and lay that one drawing into each of them by the same mask →
-[element-tiles.md](references/element-tiles.md) › Identical across images.
-Why: two passes never draw the same thing twice, even with the same words, model and reference.
+| What the user wants | Way |
+|---|---|
+| one thing exactly the same in several images of one view | [Same element across images](references/ways/same-element-across-images.md) |
+| the light on a cut-out photograph of a person mended: glare, hard sun, a small shadow on the body | [Light on a photographed person](references/ways/photographed-person-light.md) |
+| real-looking bark on a tree in a render | [Tree bark in a render](references/ways/tree-bark.md), done by the bc-archviz skill |
+| one thing changed and every other pixel left as it is ("clip mask", "don't touch anything else", "the rest of try 4 stays"); the light on one person who is already in the picture | [One element](references/ways/one-element.md) |
+| a Google Earth 3D screenshot turned into a photograph, or the oily trees and melted parts of that photograph mended | [Google Earth screenshot](references/ways/google-earth-screenshot.md) |
+| anything else, and always a change of the whole image's light, sky or season | the normal way, below |
 
-**All other edits of renders and photos stay one-pass edits.** When one or more parts of a large image
-keep failing, offer the tile method as a trial, and note the outcome under "Tested and open" in
-element-tiles.md.
-
-The rule's purpose holds inside both exceptions:
-- Every tile is cut from the untouched original and passes the model once. A tile that is not
-  right is run again from the original with a changed prompt, or with its fault cleaned out of the
-  crop without AI.
-- A finished tile passes the model once more only for its outline, which is used as a mask.
-  No pixel of that pass enters the picture.
-- No pass ever changes, sharpens or repairs an AI result.
+"Keep the rest" said in passing is the normal way: its wording and its check look after the rest. If it is
+not clear whether the rest may be redrawn, take the normal way and name one element by mask as the other choice.
+Taking the Google Earth screenshot itself is the bc-google-earth skill's work.
 
 ## Prerequisites
 - Rook 1.9.0 or later connected (`rhino_ping` returns pong); `google/nano-banana-3` and
-  `openai/gpt-image-2.6/flare` listed by `rhino_image_models`.
-- Python 3.11 with Pillow (no numpy needed) for the scripts; numpy, scipy, OpenCV and pymatting as well
-  for the tile scripts, and `google/nano-banana-3/segment` listed.
+  `openai/gpt-image-2.6/flare` listed by `rhino_image_models`, for outlines also
+  `google/nano-banana-3/segment`.
+- Python 3.11 with Pillow for the scripts; numpy, scipy, OpenCV and pymatting as well for the
+  tile scripts. Where they are not installed:
+  `uv run --no-project --with pillow --with numpy --with scipy --with opencv-python --with pymatting python -I <script>`
 - The input image on disk; any reference image (an object to insert) on disk too.
 
-## Workflow
-A Google Earth screenshot: read [google-earth-screenshot.md](references/google-earth-screenshot.md)
-first. Its whole-image pass runs by the steps below; its trees and flawed elements follow that page.
-
-A cut-out photograph of a person whose light is to be fixed: the steps below, with
-[prompt-templates-per-edit.md](references/prompt-templates-per-edit.md) › Light on a photographed
-person for the input, the wording, the check and the cutout to hand back.
-
+## The normal way
 1. **Read the image** at full size into a scene inventory: every target, look-alike and at-risk
    item, and the geometry a redraw could get wrong → [scene-inventory.md](references/scene-inventory.md).
 2. **Edit spec:** what changes, what stays, anchors for size and position. Take the user's words at
@@ -90,10 +79,11 @@ person for the input, the wording, the check and the cutout to hand back.
    [prompt-templates-per-edit.md](references/prompt-templates-per-edit.md). One spec, three
    wordings: what differs is how much the words control, so the sheet shows which level this edit
    needs. Show the three prompts as they will be sent, with one plain-English line each on what it
-   adds; warn when the image holds small text.
-4. **Run** each of the three prompts on both `google/nano-banana-3` and
-   `openai/gpt-image-2.6/flare`: six calls through Rook on the prepared input, with the defaults
-   under Parameters →
+   adds; warn when the image holds small text, or the user wants an exact tone
+   ([result-check-and-retry.md](references/result-check-and-retry.md) › Pass, retry, escalate). Then go on
+   without waiting.
+4. **Run** each of the three prompts on both `google/nano-banana-3` and `openai/gpt-image-2.6/flare`: six
+   calls through Rook on the prepared input, with the defaults under Parameters →
    [model-and-rook-call.md](references/model-and-rook-call.md).
 5. **Check and recommend:** check each of the six tries, the change and the preservation
    separately, from full-size crops against the inventory; the drift number only says where to
@@ -103,16 +93,19 @@ person for the input, the wording, the check and the cutout to hand back.
 6. **Retry** by changing the prompt only (Hard rule), starting from the wording of the try the user
    picked. Name each failure, fold its fix into the prompt, send the original once, check. Keep a
    list of the parts that already pass, so the new prompt still protects them. Retries run on the
-   picked try's model. When to stop and ask the user →
+   picked try's model. When one or more parts of a large image keep failing, offer
+   [one element](references/ways/one-element.md) for them, as a trial. When to stop and ask the user →
    [result-check-and-retry.md](references/result-check-and-retry.md) › Protect what passed.
 7. **Deliver** the chosen image, the compare sheet of the input and every try, and one line per
    try; then delete prepared copies and crops.
 
 A prompt the user hands in: it takes the simple rung as given; write the structured and detailed
-rungs from it in steps 1–3, show all three, then run them unless the user said not to.
+rungs from it in steps 1–3, show all three, then run them unless the user said not to ("only make my prompt
+better"). Without an image there is no inventory: keep to what the user named, and leave the rest in brackets.
 
-A follow-up edit, small or large, is one more Change line in the same prompt, run on the original
-(Hard rule).
+A follow-up edit, small or large, is one more Change line in the same prompt, run on the original (Hard
+rule). When the rest of the picked try has to stay exactly as it is: [one
+element](references/ways/one-element.md).
 
 ## Parameters
 | Parameter | Default | Where |
@@ -134,9 +127,11 @@ A follow-up edit, small or large, is one more Change line in the same prompt, ru
 | Model choice, input preparation, the Rook call | `references/model-and-rook-call.md` | `scripts/prep_input.py` |
 | Judging a try, recommending one, drift per region | `references/result-check-and-retry.md` | `scripts/compare.py` |
 | Compare sheet | `references/result-check-and-retry.md` | `scripts/sheet.py` |
-| Google Earth screenshot: whole-image pass, list of flaws, trees by tile, mask and composite | `references/google-earth-screenshot.md` | `scripts/cut_tiles.py`, `scripts/blend_tree_tiles.py` (uses `tile_seams.py`, `band_blend.py`, `tree_masks.py`, `image_files.py`) |
-| Review of every joint between tiles, and how to fix what shows | `references/joint-review.md` | `scripts/review_joints.py` (uses `joint_faults.py`) |
-| Any other element by tile and mask: cleaning the crop, zones, joints; identical across images | `references/element-tiles.md` | `scripts/cut_tiles.py`, `scripts/blend_element_tiles.py` |
+| The ways, and how to add one | `references/ways/`, `references/ways/adding-a-way.md` | — |
+| Tiles: the rule, cutting, cleaning the crop, zone or outline, laying in, what is tested | `references/tile-and-mask.md` | `scripts/cut_tiles.py`, `scripts/blend_element_tiles.py` |
+| Rows of tree tiles in a Google Earth picture | `references/ways/google-earth-screenshot.md` | `scripts/blend_tree_tiles.py`, `scripts/tile_seams.py` |
+| Review of every joint between tiles, and how to fix what shows | `references/joint-review.md` | `scripts/review_joints.py`, `scripts/joint_faults.py` |
+| Shared by the tile scripts | — | `scripts/band_blend.py`, `scripts/masks.py`, `scripts/image_files.py` |
 
 Run a script with `python -I <skill>/scripts/<name>.py --help` for its arguments.
 
@@ -153,4 +148,4 @@ The repo is public (`github.com/bai-ting-chen/bc-image-roaster`). Pull before ed
 (`git pull --ff-only origin main`); commit as `bai-ting-chen` / `baitingchen.arch@gmail.com`.
 Add only what holds for any image: prompt rules, failure → fix rows in prompt-writing.md, model facts
 with their check date. Never project images, names or paths; one edit's results stay in its work
-folder.
+folder. A new special case: [adding-a-way.md](references/ways/adding-a-way.md).

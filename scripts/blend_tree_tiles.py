@@ -11,7 +11,7 @@ between their trunks and limbs, and what the tile shows where an old tree was la
 3. the trees are blended in frequency bands (band_blend.py): tone evens out over a wide zone,
    leaves and twigs change over within a few pixels, so no joint is blurred.
 
-blend.json, file paths relative to it; references/google-earth-screenshot.md explains the choices:
+blend.json, file paths relative to it; references/ways/google-earth-screenshot.md explains the choices:
   size_px             [width, height] of the finished picture: the screenshot's size, plus any
                       rows the whole-image pass got on top; the whole-image pass is resized to it
   base                the whole-image pass
@@ -46,9 +46,9 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))  # the skill runs scripts with python -I
 
 from band_blend import BLEND_REACH_PX, band_blend
-from image_files import read_alpha, read_image, write_jpeg
+from image_files import read_alpha, read_image, write_image
+from masks import ellipse, foliage_mask, polygon_mask
 from tile_seams import owner_of_each_pixel
-from tree_masks import foliage_mask, polygon_mask
 
 MIN_POST_BRIGHTNESS = 120  # of 255
 MAX_POST_SATURATION = 50  # of 255
@@ -91,8 +91,7 @@ class Tile:
         if not inside:
             raise SystemExit(f"{self.name}: at {self.left}, {self.top} it reaches outside the picture "
                              f"({picture_size_px[0]} x {picture_size_px[1]} px).")
-        grown = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * OUTLINE_GROWTH_PX + 1,) * 2)
-        self.trees = cv2.dilate(np.where(outline > 127, 255, 0).astype(np.uint8), grown)
+        self.trees = cv2.dilate(np.where(outline > 127, 255, 0).astype(np.uint8), ellipse(OUTLINE_GROWTH_PX))
 
     @property
     def rows(self):
@@ -171,12 +170,10 @@ def replaced_zone(new_trees, picture_bgr, settings):
     old_trees = foliage_mask(picture_bgr, settings["max_tree_brightness"])
     gaps = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (settings["trunk_gap_px"],) * 2)
     closed = cv2.morphologyEx(new_trees, cv2.MORPH_CLOSE, gaps)
-    reach = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * settings["old_tree_reach_px"] + 1,) * 2)
-    old_trees_beside = cv2.bitwise_and(old_trees, cv2.dilate(closed, reach))
+    old_trees_beside = cv2.bitwise_and(old_trees, cv2.dilate(closed, ellipse(settings["old_tree_reach_px"])))
     zone = cv2.bitwise_or(closed, old_trees_beside)
     if "new_tree_reach_px" in settings:
-        reach = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * settings["new_tree_reach_px"] + 1,) * 2)
-        zone = cv2.bitwise_and(zone, cv2.dilate(old_trees, reach))
+        zone = cv2.bitwise_and(zone, cv2.dilate(old_trees, ellipse(settings["new_tree_reach_px"])))
         zone = cv2.bitwise_and(zone, cv2.bitwise_not(thin_pale_things(picture_bgr)))
     return zone
 
@@ -192,8 +189,7 @@ def thin_pale_things(picture_bgr):
 
 def surroundings(mask):
     """The ring of ground around a single tree, where the tile and the whole-image pass show the same."""
-    ring = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * SURROUNDINGS_RING_PX + 1,) * 2)
-    return (cv2.dilate(mask, ring) > 0) & (mask == 0)
+    return (cv2.dilate(mask, ellipse(SURROUNDINGS_RING_PX)) > 0) & (mask == 0)
 
 
 def lay_in_single_tree(frame, tile):
@@ -220,7 +216,8 @@ def blend(settings, folder):
         tile = Tile(entry, folder, size_px)
         if tile.has_trees():
             lay_in_single_tree(frame, tile)
-    left_out = polygon_mask(size_px[1], size_px[0], settings.get("leave_out", [])) > 0
+    polygons_px = [[(x * size_px[0], y * size_px[1]) for x, y in polygon] for polygon in settings.get("leave_out", [])]
+    left_out = polygon_mask(frame.shape[:2], polygons_px) > 0
     frame[left_out] = whole_pass[left_out]
     return frame
 
@@ -228,9 +225,9 @@ def blend(settings, folder):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("settings", type=Path, help="blend.json")
-    parser.add_argument("result", type=Path, help="the blended picture, a .jpg")
+    parser.add_argument("result", type=Path, help="the blended picture, .png (lossless) or .jpg")
     args = parser.parse_args()
-    write_jpeg(args.result, blend(json.loads(args.settings.read_text(encoding="utf-8")), args.settings.parent))
+    write_image(args.result, blend(json.loads(args.settings.read_text(encoding="utf-8")), args.settings.parent))
 
 
 if __name__ == "__main__":
