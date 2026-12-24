@@ -46,5 +46,12 @@ place of the model and price lines:
 - **Comes back:** what it returns, and what is still to do here, if anything.
 - **Without that skill:** what to tell the user, and which way of this skill to offer instead.
 
-The other way round, a skill that sends work here (a cut-out person whose light is wrong) names the way by
-its heading. Before renaming a way, search the other skills for its name.
+## When this skill does one step of another skill's work
+[photographed-person-light.md](photographed-person-light.md) is the example: the method stands here, and a section
+"Together with <skill>" says what the step belongs to, whether the user comes from there or here first:
+- what that skill settles **before**, so that no image is paid for in vain;
+- which facts the edit takes **from** it;
+- what it does **afterwards** with the result, to be offered when the edit is accepted;
+- what to say **without** that skill.
+
+The other skill names the way by its heading. Before renaming a way, search the other skills for its name.

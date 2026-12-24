@@ -3,7 +3,7 @@
 | In short | |
 |---|---|
 | **Use when** | a cut-out photograph of a person (a PNG with transparency) has light of its own that does not suit the picture it is going into: glare, hard sun, burnt-out white, or a missing small shadow on the body |
-| **Not for** | a person who is already in a render or photo: that is a tile → [one-element.md](one-element.md), and the table under What to expect holds there too. Placing the person, its shadow and foot contact: the bc-archviz skill, `references/scene/people.md`, which sends its cutouts here |
+| **Not for** | a person who is already in a render or photo: that is a tile → [one-element.md](one-element.md), and the table under What to expect holds there too. Placing the person in a render: the bc-archviz skill, see below |
 | **Into the model** | the whole cutout on a plain mid-grey ground |
 | **First round** | the normal ladder, six tries |
 | **Stops for the user** | after the first round, as in the normal way |
@@ -11,6 +11,18 @@
 
 Tested on few photographs (Nano Banana 3 and GPT Image 2.6, 2026-12): read the lines below as what to
 try first, not as limits.
+
+## Together with bc-archviz
+A person who goes into a render is that skill's work, `references/scene/people.md` (user, 2026-12-24); this edit is its
+step 2. It holds just the same when the user comes here first with the cutout.
+- **Before the edit,** its step 1: the light of the photograph must suit the scene. Sun from the wrong side cannot be
+  edited away, so say so and take another cutout before any image is paid for.
+- **From the scene:** its light in words for the prompt (soft or hard, side and height of the sun, cool or warm), and how
+  tall the person will be in the frame, in pixels.
+- **Afterwards,** its steps 3 to 8: place, shadow, foot contact, tones, composite, check. Offer them when the cutout is accepted.
+- **Without that skill:** hand back the cutout and say that placing, shadow and foot contact are still to be done.
+
+For a cutout that goes anywhere else (a photo, a collage) this page stands alone.
 
 ## What replaces the normal steps
 | Normal step | Here |
