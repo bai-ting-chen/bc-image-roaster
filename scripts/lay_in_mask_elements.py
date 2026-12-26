@@ -68,6 +68,7 @@ FINE_GRAIN_BELOW_PX = 2
 GRAIN_WINDOW_PX = 8
 LEAST_GRAIN_AREA_PX = 5000  # a smaller part of a zone has too little plain surface to measure
 GRAIN_CHANGE_LIMITS = (0.6, 1.6)
+GRAIN_MISS_SHARE = 0.1  # a tile further than this from the group's grain after the change is reported
 SKY_EVEN_WITHIN = 4  # grey levels between a pixel and its surroundings
 SKY_EVEN_OVER_PX = 2  # blur against which a pixel is compared
 SKY_SHRUNK_PX = 2
@@ -158,19 +159,21 @@ def toned_tiles(original, element, folder, zone, kept):
     for tile in element["tiles"]:
         layer, valid = tile_layer(original, tile, folder, element["name"])
         layer = in_original_tone(layer, valid, original, measured, element)
-        tiles.append([layer, valid, grain_strength(layer, zone & valid) if "grain_group" in element else None])
+        grain = grain_strength(layer, zone & valid) if "grain_group" in element else None
+        tiles.append((layer, valid, grain, zone & valid, tile["box"]))
     return tiles
 
 
 def element_layer(tiles, grain_wanted, name):
     """One layer from the element's tiles, each brought to the group's grain first, and where it is valid."""
     layer = valid = None
-    for tile_image, tile_valid, grain in tiles:
-        if grain:
-            change = np.clip(grain_wanted / grain, *GRAIN_CHANGE_LIMITS)
-            if change != grain_wanted / grain:
-                print(f"  {name}: a tile's grain of {grain:.2f} is brought to {grain * change:.2f} only, not to {grain_wanted:.2f}")
+    for tile_image, tile_valid, grain, measured, box in tiles:
+        if grain is not None:
+            change = np.clip(grain_wanted / max(grain, 1e-6), *GRAIN_CHANGE_LIMITS)
             tile_image = tile_image + fine_part(tile_image) * (change - 1)
+            reached = grain_strength(tile_image, measured)
+            if abs(reached - grain_wanted) > GRAIN_MISS_SHARE * grain_wanted:
+                print(f"  {name}, tile at {box}: grain {grain:.2f} brought to {reached:.2f}, not to {grain_wanted:.2f}: draw it again")
         layer, valid = (tile_image, tile_valid) if layer is None else joined(layer, valid, tile_image, tile_valid, name)
     return layer, valid
 
@@ -211,9 +214,7 @@ def owned_share(zone, element):
     if feather_px <= 0:
         return zone.astype(np.float32)
     # The blurred zone is one half at the zone's edge: doubled, it is whole inside and fades outside.
-    share = np.clip(2 * cv2.GaussianBlur(zone.astype(np.float32), (0, 0), feather_px), zone, 1)
-    share[boxes_area(zone.shape, element["zone"].get("not_boxes", []))] = 0  # what is kept out of the zone takes no soft edge either
-    return share
+    return np.clip(2 * cv2.GaussianBlur(zone.astype(np.float32), (0, 0), feather_px), zone, 1)
 
 
 def with_own_outline(layer, share, base, zone, sky, sky_behind, depth_px):
@@ -266,8 +267,8 @@ def main():
     toned = [toned_tiles(original, element, folder, zone, kept) for element, zone in zip(settings["elements"], zones)]
     grains = {}
     for element, tiles in zip(settings["elements"], toned):
-        for _, _, grain in tiles:
-            if grain:
+        for _, _, grain, _, _ in tiles:
+            if grain is not None:
                 grains.setdefault(element["grain_group"], []).append(grain)
     for group, strengths in grains.items():
         print(f"grain of {group}: {[round(strength, 2) for strength in strengths]}, brought towards {np.median(strengths):.2f}")
@@ -283,7 +284,8 @@ def main():
             if sky is None:
                 parser.error(f'{element["name"]}: "own_outline_px" needs "sky" in the settings')
             layer, share = with_own_outline(layer, share, base, zone, sky, sky_behind, element["own_outline_px"])
-        share = share * valid * ~kept
+        # What is kept, and what the element's own not_boxes keep out, takes no soft edge and no outline either.
+        share = share * valid * ~kept * ~boxes_area(shape, element["zone"].get("not_boxes", []))
         result = result * (1 - share[..., None]) + layer * share[..., None]
         changed = np.maximum(changed, share)
         print(f'{element["name"]}: {100 * (share > 0.5).mean():.1f} % of the picture')

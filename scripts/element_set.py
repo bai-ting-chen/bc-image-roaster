@@ -84,4 +84,4 @@ def kept_area(mask_folder, keep, shape):
 def blurred_over(image, counts, sigma_px):
     """The image blurred over the pixels that count (0 to 1) only, so that the others do not colour it."""
     total = cv2.GaussianBlur(counts, (0, 0), sigma_px)
-    return cv2.GaussianBlur(image * counts[..., None], (0, 0), sigma_px) / np.maximum(total, 1e-4)[..., None]
+    return cv2.GaussianBlur(image * counts[..., None], (0, 0), sigma_px) / np.maximum(total, 1e-9)[..., None]
