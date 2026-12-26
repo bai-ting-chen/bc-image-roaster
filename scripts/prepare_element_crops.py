@@ -43,6 +43,7 @@ from image_files import read_image, write_image
 from masks import ellipse
 
 STEP_EDGE_PX = 3  # a cleaned area fades into the untouched picture over this width
+COLOUR_NEEDS_SHARE = 0.05  # with less of the class within the blur, its colour is taken from further away
 RAGGED_NOISE_SHARE = 0.25  # how far the noise moves a placeholder's edge, of its soft width
 
 
@@ -60,7 +61,11 @@ def ragged(area, reach_px, seed):
 
 def with_placeholder(image, area, step):
     """The image with the area filled by its own colour, blurred until no form is left."""
-    own_colour = blurred_over(image, area.astype(np.float32), step["sigma_px"])  # before the area is widened over its neighbours
+    # The class's own colour, taken before the area is widened over its neighbours, and carried as far as it is widened.
+    counts = area.astype(np.float32)
+    reach_px = step["sigma_px"] + step.get("close_px", 0) + step.get("grow_px", 0) + 2 * step.get("ragged_px", 0)
+    near = cv2.GaussianBlur(counts, (0, 0), step["sigma_px"])[..., None] > COLOUR_NEEDS_SHARE
+    own_colour = np.where(near, blurred_over(image, counts, step["sigma_px"]), blurred_over(image, counts, reach_px))
     if "close_px" in step:
         area = cv2.morphologyEx(area.astype(np.uint8), cv2.MORPH_CLOSE, ellipse(step["close_px"])) > 0
     area = grown(area, step.get("grow_px", 0))

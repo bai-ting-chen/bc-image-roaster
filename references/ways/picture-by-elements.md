@@ -43,7 +43,8 @@ own. The edit gives what a model could not: fine form and surface.
    better as rendered: redrawn they came back crisper than the air allows. **A tile changes everything it
    shows:** a tile of a wall foot drew a shrub beside the step that stood in it, and a tile of a roof drew
    a cap on its flue. So each thing in a tile is either an element with its own zone and prompt, or it is
-   kept out of the zone (`not_boxes`) and named in the prompt as what must not appear.
+   kept out of the zone (`not_boxes`, which no soft edge crosses) and named in the prompt as what must not
+   appear.
 4. **Scale.** The size at which something is drawn sets its detail
    ([model-and-rook-call.md](../model-and-rook-call.md) › Resolution).
 
@@ -76,7 +77,8 @@ own. The edit gives what a model could not: fine form and surface.
    - **Tone** is the render's: the script fits every tile's broad tone to it. `tone_inside` for surfaces
      whose tone is to stay (ground, a roof); without it for an object that may come back darker or lighter.
    - **Grain:** one `grain_group` for all elements of one surface, so that ground drawn in four tiles has one
-     grain; it is measured and set tile by tile.
+     grain; it is measured tile by tile and changed by 0.6 to 1.6 times at most. A tile further off is
+     named by the script: draw it again.
    - **Against the sky:** `own_outline_px`. The mask is the outline of the old object. Laid in by it, a
      redrawn tree looked cut out with a blurred mask, its sky tone showed as a glow, and slivers of the old
      outline stayed. Cut by its own drawing against the sky, the new needles and twigs form the edge.
@@ -102,7 +104,7 @@ own. The edit gives what a model could not: fine form and surface.
 - Used on one winter render in overcast, misty light (2026-12-26). Sun, hard shadows and interiors: open.
 - An element is a new drawing each time: it cannot be changed in part, and a second run differs in detail.
 - A figure comes back whole: with the lower legs covered by snow colour in the crop, the model still showed
-  them to the shin. A figure in a new pose was laid in last, by hand, not by the script: the new figure by the
+  them to the shin. A figure in a new pose was laid in last, by a script written for that figure, not by this skill's: the new figure by the
   outline of its own drawing (segment model), and where the old figure stood, the tile's own background in
   the base's tone, or the old arm and bag stay visible beside the new one. Look at the outline before use: it
   took snow and twigs behind the head along, and only the figure's own dark cloth in one solid piece was kept.

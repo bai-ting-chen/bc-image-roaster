@@ -122,7 +122,7 @@ Add a line after each use, so the method grows from evidence. Keep it general: n
 | Landscape or other views | Trees only, so far |
 | Renders in general | Works for surfaces and planting: one winter render rebuilt from eleven elements through the scene's own masks, the look approved by the user (2026-12-26), with small faults left at native size. The building itself was not redrawn |
 | Zones from rendered masks | Worked in that picture with one-off scripts; `scripts/lay_in_mask_elements.py` is the same method written anew and tested on a made-up picture only: each element owns its zone, soft edge outside (2026-12-26) |
-| An object redrawn whole against the sky | Laid in by the render's mask it looked cut out, with a glow and slivers of the old outline; cut by the tile's own drawing against the sky it was clean (2026-12-26) |
+| An object redrawn whole against the sky | Laid in by the render's mask it looked cut out, with a glow and slivers of the old outline; cut by the tile's own drawing against the sky the glow went and the needles formed the edge; the last judge still found a few leftover discs and lobes of old forms and a faint halo at one corner (2026-12-26) |
 | Things far away in haze | Better left as rendered: redrawn they came back too crisp (2026-12-25) |
 | One element identical across images | Works: one drawing, one mask, only light and colour fitted to each image; approved by the user (2026-12-22) |
 | Photos | Open. Grain and lens blur of the tile may not match the photo |

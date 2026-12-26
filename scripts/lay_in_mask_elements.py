@@ -35,7 +35,8 @@ element-set.json, file paths relative to it, every box [left, top, width, height
                    left out, the tone is measured only around the zone (a redrawn tree may be darker)
     tone_blur_px, most_tone_levels   how slowly the tone correction varies, and the most a tile's
                    tone is moved in all (50 px, 25 grey levels)
-    grain_group    optional name: all tiles of all elements of one group get the same strength of fine grain
+    grain_group    optional name: all tiles of all elements of one group are brought to one strength of
+                   fine grain, each changed by 0.6 to 1.6 times at most; the script says where that falls short
     own_outline_px optional: this near to plain sky the element is cut out by its own drawing, not
                    by the mask, which is the outline of what stood there before. No zone of any
                    element counts as sky
@@ -119,7 +120,7 @@ def joined(layer, valid, next_layer, next_valid, name):
     if not both.any():
         return np.where(next_valid[..., None], next_layer, layer), valid | next_valid
     if not (only_next.any() and only_earlier.any()):
-        raise SystemExit(f"{name}: one of its tiles lies wholly on another. Leave one out, or make it an element of its own.")
+        raise SystemExit(f"{name}: one of its tiles lies wholly on the others. Leave one out, or make it an element of its own.")
     rows, columns = np.nonzero(both)
     window = (slice(max(rows.min() - JOINT_MARGIN_PX, 0), rows.max() + 1 + JOINT_MARGIN_PX),
               slice(max(columns.min() - JOINT_MARGIN_PX, 0), columns.max() + 1 + JOINT_MARGIN_PX))
@@ -146,6 +147,13 @@ def grain_strength(image, where):
 def toned_tiles(original, element, folder, zone, kept):
     """Each tile of the element in the original's tone: its layer, where it is valid, and its grain if it is in a group."""
     measured = ~kept if element.get("tone_inside") else ~kept & ~grown(zone, element.get("feather_px", 3))
+    boxes = [tile["box"] for tile in element["tiles"]]
+    for inner in boxes:
+        for outer in boxes:
+            if inner is not outer and outer[0] <= inner[0] and outer[1] <= inner[1] and \
+                    inner[0] + inner[2] <= outer[0] + outer[2] and inner[1] + inner[3] <= outer[1] + outer[3]:
+                raise SystemExit(f'{element["name"]}: the tile at {inner} lies wholly on the one at {outer}. '
+                                 "Leave one out, or make it an element of its own.")
     tiles = []
     for tile in element["tiles"]:
         layer, valid = tile_layer(original, tile, folder, element["name"])
@@ -159,7 +167,10 @@ def element_layer(tiles, grain_wanted, name):
     layer = valid = None
     for tile_image, tile_valid, grain in tiles:
         if grain:
-            tile_image = tile_image + fine_part(tile_image) * (np.clip(grain_wanted / grain, *GRAIN_CHANGE_LIMITS) - 1)
+            change = np.clip(grain_wanted / grain, *GRAIN_CHANGE_LIMITS)
+            if change != grain_wanted / grain:
+                print(f"  {name}: a tile's grain of {grain:.2f} is brought to {grain * change:.2f} only, not to {grain_wanted:.2f}")
+            tile_image = tile_image + fine_part(tile_image) * (change - 1)
         layer, valid = (tile_image, tile_valid) if layer is None else joined(layer, valid, tile_image, tile_valid, name)
     return layer, valid
 
@@ -200,7 +211,9 @@ def owned_share(zone, element):
     if feather_px <= 0:
         return zone.astype(np.float32)
     # The blurred zone is one half at the zone's edge: doubled, it is whole inside and fades outside.
-    return np.clip(2 * cv2.GaussianBlur(zone.astype(np.float32), (0, 0), feather_px), zone, 1)
+    share = np.clip(2 * cv2.GaussianBlur(zone.astype(np.float32), (0, 0), feather_px), zone, 1)
+    share[boxes_area(zone.shape, element["zone"].get("not_boxes", []))] = 0  # what is kept out of the zone takes no soft edge either
+    return share
 
 
 def with_own_outline(layer, share, base, zone, sky, sky_behind, depth_px):
@@ -229,7 +242,7 @@ def main():
     if args.result.suffix.lower() != ".png":
         parser.error("the result must be a .png: a .jpg changes nearly every pixel a little")
     settings, folder = read_element_set(args.settings)
-    sources = [(folder / settings[key]).resolve() for key in ("original", "base") if key in settings]
+    sources = [(folder / settings[key]).resolve() for key in ("original", *(["base"] if "base" in settings else []))]
     if {args.result.resolve(), args.changed.resolve()} & set(sources) or args.result.resolve() == args.changed.resolve():
         parser.error("result and changed must be files of their own: the original and the base are never written over")
     original = read_image(sources[0]).astype(np.float32)
@@ -257,7 +270,7 @@ def main():
             if grain:
                 grains.setdefault(element["grain_group"], []).append(grain)
     for group, strengths in grains.items():
-        print(f"grain of {group}: {[round(strength, 2) for strength in strengths]}, all set to {np.median(strengths):.2f}")
+        print(f"grain of {group}: {[round(strength, 2) for strength in strengths]}, brought towards {np.median(strengths):.2f}")
 
     result = base.copy()
     changed = np.zeros(shape, np.float32)
