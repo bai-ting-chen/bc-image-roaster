@@ -8,7 +8,8 @@ description: >-
   not name the skill or the model: three prompts on two models, checked, on one compare sheet for the
   user to pick. Also for the cases with a way of their own: turn a Google Earth 3D screenshot into a
   photograph, or mend its oily trees and melted buildings; change only one element by clip mask while
-  the rest of the picture stays exactly as it is; make something look exactly the same in several images;
+  the rest of the picture stays exactly as it is; finish a render part by part through its own masks,
+  each part with its own prompt; make something look exactly the same in several images;
   take glare or hard sun off a cut-out person; make the tree bark in a finished render look real. Not for
   taking the Google Earth screenshot itself or for rendering.
 ---
@@ -51,6 +52,7 @@ cost. When none fits, take the normal way; it needs none of these pages.
 | one thing exactly the same in several images of one view | [Same element across images](references/ways/same-element-across-images.md) |
 | the light on a cut-out photograph of a person mended: glare, hard sun, a small shadow on the body | [Light on a photographed person](references/ways/photographed-person-light.md) |
 | real-looking bark on a tree in a render | [Tree bark in a render](references/ways/tree-bark.md), done by the bc-archviz skill |
+| a render finished in many parts at once, each by its own mask and prompt ("split it into elements", "tree, roof snow, ground and trail each with its own prompt", "run the element set on the new render") | [Picture by elements](references/ways/picture-by-elements.md) |
 | one thing changed and every other pixel left as it is ("clip mask", "don't touch anything else", "the rest of try 4 stays"); the light on one person who is already in the picture | [One element](references/ways/one-element.md) |
 | a Google Earth 3D screenshot turned into a photograph, or the oily trees and melted parts of that photograph mended | [Google Earth screenshot](references/ways/google-earth-screenshot.md) |
 | anything else, and always a change of the whole image's light, sky or season | the normal way, below |
@@ -129,6 +131,7 @@ element](references/ways/one-element.md).
 | Compare sheet | `references/result-check-and-retry.md` | `scripts/sheet.py` |
 | The ways, and how to add one | `references/ways/`, `references/ways/adding-a-way.md` | — |
 | Tiles: the rule, cutting, cleaning the crop, zone or outline, laying in, what is tested | `references/tile-and-mask.md` | `scripts/cut_tiles.py`, `scripts/blend_element_tiles.py` |
+| A render in elements, zones from its own masks | `references/ways/picture-by-elements.md` | `scripts/prepare_element_crops.py`, `scripts/lay_in_mask_elements.py`, `scripts/element_set.py` |
 | Rows of tree tiles in a Google Earth picture | `references/ways/google-earth-screenshot.md` | `scripts/blend_tree_tiles.py`, `scripts/tile_seams.py` |
 | Review of every joint between tiles, and how to fix what shows | `references/joint-review.md` | `scripts/review_joints.py`, `scripts/joint_faults.py` |
 | Shared by the tile scripts | — | `scripts/band_blend.py`, `scripts/masks.py`, `scripts/image_files.py` |

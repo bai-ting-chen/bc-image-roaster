@@ -3,7 +3,7 @@
 | In short | |
 |---|---|
 | **Use when** | the user wants one thing changed and every other pixel left as it is, in the original or in a try they picked (user, 2026-12-24: one of the skill's cases); the light on one person who is already in the picture; or parts of a large image that kept failing in the normal way, when the user takes the offer |
-| **Not for** | light, sky or season of the whole image: the rest has to change with it, so take the normal way |
+| **Not for** | light, sky or season of the whole image: the rest has to change with it, so take the normal way. Many parts of a render at once, with masks from its scene: [picture by elements](picture-by-elements.md) |
 | **Into the model** | a crop around the element, cut from the untouched original |
 | **First round** | one tile on Nano Banana 3, and its outline when it goes in without its ground: together $0.36 at most at `2K`, $0.60 at `4K`. Several parts: the same for each |
 | **Stops for the user** | after the first result |

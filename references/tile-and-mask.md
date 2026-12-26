@@ -53,8 +53,16 @@ base.
    | A colour that keeps coming back | recolour it to what should be there |
    | Folds, flaps, torn geometry | copy the sound surface beside or above over them |
    | A thing too broken to read | draw its plain shape: a straight grey bar became a real boom lift |
+   | Forms that keep coming back (lumps, caps, a row of equal bumps) | blur them into a plain placeholder that keeps place and amount (blur about 12 px); join some pieces and break others, or every one comes back in one size; make the placeholder's edge ragged where it meets the sky |
+   | A contact line or a mound that keeps coming back | blur the band along it (about 10 px); left sharp, the same scallops return |
+   | Depth that words do not give (a trench, a hole) | paint the shading in: a floor band darker than the surface, a broad shaded wall on one side, a thin lit wall on the other, a dark pocket for each footfall; say in the prompt what the sketch means. Four prompts on a faint sketch gave the same shallow track; one run on the painted one gave a trench |
+   | Marks painted in an even row | give each its own spacing, side, size, turn and darkness, leave a few nearly out, and let the trench wander and change width: an even row comes back as an even row, and so do even notches in a wall |
+   | Fine texture that must stay (needles, twigs) | leave it as it is: sharp texture is kept. Blurred and tinted it is redrawn, with more depth and less fidelity; a grainy filler comes back as speckle |
+   | Remains of the old form beside a placeholder (shaded undersides, bright specks) | fill them with the texture beside them; left in, they are drawn as shells and rings |
 
-   This is still the original with its faults removed, not an AI result.
+   The model follows the shading of the crop before the words about it: put the change into the crop.
+   `scripts/prepare_element_crops.py` does the blur, the contact line and the placeholder for an element set
+   (the way "Picture by elements"). This is still the original with its faults removed, not an AI result.
 4. **Prompt** by the way's page, one sentence per thing. Say what a puzzling shape really is: double walls
    on a roof came out right once they were called an unfinished swimming pool. Give the new design in full
    when the user asks for one, with "same footprint, no taller than now". Run on `google/nano-banana-3`, the
@@ -111,7 +119,11 @@ Add a line after each use, so the method grows from evidence. Keep it general: n
 |---|---|
 | Many elements in one picture | Works: one 8K street view, ten tiles, approved by the user (2026-12-17) |
 | Landscape or other views | Trees only, so far |
-| Renders in general | Open. A render's geometry is exact: check first whether a tile keeps it |
+| Renders in general | Works for surfaces and planting: one winter render rebuilt from eleven elements through the scene's own masks, approved by the user (2026-12-26). The building itself was not redrawn |
+| Zones from rendered masks | Works: `scripts/lay_in_mask_elements.py`; each element owns its zone, no cross-fade between elements (2026-12-26) |
+| An object redrawn whole against the sky | Laid in by the render's mask it looked cut out, with a glow and slivers of the old outline; cut by the tile's own drawing against the sky it was clean (2026-12-26) |
+| Things far away in haze | Better left as rendered: redrawn they came back too crisp (2026-12-25) |
+| One broad tile for everything of a class | Dropped: it invented objects and restyled edges that were right (2026-12-25) |
 | One element identical across images | Works: one drawing, one mask, only light and colour fitted to each image; approved by the user (2026-12-22) |
 | Photos | Open. Grain and lens blur of the tile may not match the photo |
 | Pale, misty edge beside trees at 400 % | Solved by outline without bands; approved by the user on the test sheet (2026-12-17) |

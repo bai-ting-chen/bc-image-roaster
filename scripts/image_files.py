@@ -21,6 +21,16 @@ def read_alpha(image_path):
     return cut_out[..., 3]
 
 
+def read_mask(image_path):
+    """A grey mask of 8 or 16 bits as shares from 0 (black) to 1 (white)."""
+    mask = cv2.imdecode(np.fromfile(str(image_path), np.uint8), cv2.IMREAD_UNCHANGED)
+    if mask is None:
+        raise SystemExit(f"{image_path}: cannot be read as a mask.")
+    if mask.ndim == 3:
+        mask = mask[..., 0]
+    return mask.astype(np.float32) / np.iinfo(mask.dtype).max
+
+
 def write_image(image_path, image_bgr):
     """.png keeps every pixel; .jpg is smaller and changes them all a little."""
     suffix = Path(image_path).suffix.lower()
