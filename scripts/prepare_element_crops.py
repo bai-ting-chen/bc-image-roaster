@@ -52,21 +52,22 @@ def blurred_in(image, area, sigma_px):
 
 
 def ragged(area, reach_px, seed):
-    """The area with its outline moved in and out unevenly, by about reach_px."""
+    """The area with its outline moved in and out unevenly, by about reach_px; nothing appears away from it."""
     noise = cv2.GaussianBlur(np.random.default_rng(seed).standard_normal(area.shape).astype(np.float32), (0, 0), reach_px)
     soft = cv2.GaussianBlur(area.astype(np.float32), (0, 0), reach_px)
-    return soft + RAGGED_NOISE_SHARE * noise / noise.std() > 0.5
+    return (soft + RAGGED_NOISE_SHARE * noise / noise.std() > 0.5) & grown(area, 2 * reach_px)
 
 
 def with_placeholder(image, area, step):
     """The image with the area filled by its own colour, blurred until no form is left."""
+    own_colour = blurred_over(image, area.astype(np.float32), step["sigma_px"])  # before the area is widened over its neighbours
     if "close_px" in step:
         area = cv2.morphologyEx(area.astype(np.uint8), cv2.MORPH_CLOSE, ellipse(step["close_px"])) > 0
     area = grown(area, step.get("grow_px", 0))
     if "ragged_px" in step:
         area = ragged(area, step["ragged_px"], step.get("seed", 0))
     share = cv2.GaussianBlur(area.astype(np.float32), (0, 0), 2)[..., None]
-    return image * (1 - share) + blurred_over(image, area.astype(np.float32), step["sigma_px"]) * share
+    return image * (1 - share) + own_colour * share
 
 
 def cleaned(image, steps, mask_folder):

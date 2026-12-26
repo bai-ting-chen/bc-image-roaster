@@ -25,18 +25,21 @@ def read_element_set(settings_path):
 
 
 def boxes_area(shape, boxes):
-    """True inside any of the boxes."""
+    """True inside any of the boxes, each of which has to lie inside the picture."""
     area = np.zeros(shape, bool)
-    for left, top, width, height in boxes:
+    for box in boxes:
+        left, top, width, height = box
+        if min(left, top) < 0 or min(width, height) < 1 or left + width > shape[1] or top + height > shape[0]:
+            raise SystemExit(f"The box {box} does not lie inside the picture of {shape[1]} x {shape[0]} px.")
         area[top:top + height, left:left + width] = True
     return area
 
 
 def grown(area, reach_px):
-    """The area widened by reach_px on every side."""
-    if not reach_px:
+    """The area widened by reach_px on every side, a part of a pixel counted as a whole one."""
+    if reach_px <= 0:
         return area
-    return cv2.dilate(area.astype(np.uint8), ellipse(reach_px)) > 0
+    return cv2.dilate(area.astype(np.uint8), ellipse(int(np.ceil(reach_px)))) > 0
 
 
 def class_area(mask_folder, mask_names, shape):

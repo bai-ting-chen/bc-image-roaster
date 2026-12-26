@@ -5,7 +5,7 @@
 | **Use when** | a render is to read as a photograph in many parts at once (snow, ground, planting, trees), it comes with masks of its classes and objects, and one prompt for all of it failed or would (user, 2026-12-25: split the picture into elements, send each through a prompt aimed at its own problem, put them back together; the look was approved on 2026-12-26) |
 | **Not for** | one thing: [one element](one-element.md). A picture without masks from its scene: one element, with polygons. Light, sky or season of the whole picture: the normal way |
 | **Into the model** | one crop for each element, cut from the untouched render and cleaned or painted without AI |
-| **First round** | one tile for each element on Nano Banana 3 at `2K`, $0.18 at most each: about $2 for ten elements. Say before the first round that several rounds follow: the first use took about sixty tiles until every element was right |
+| **First round** | one tile for each crop on Nano Banana 3 at `2K`, $0.18 at most each; an object in two tiles counts twice, a figure laid in by its outline needs the outline as well. About $2 for ten elements. Say before the first round that several rounds follow: the first use took about sixty tiles until the user approved the picture |
 | **Stops for the user** | after the first full lay-in, and after every round |
 | **Hands back** | a `.png` of the render's size, the mask of what was changed, and `element-set.json`, with which the run repeats on a later render of the view |
 
@@ -40,8 +40,10 @@ own. The edit gives what a model could not: fine form and surface.
    whole object. With only the snow on a tree redrawn, the joint lay inside the tree: new snow beside old
    forms, crisp snow on muddy needles.
 3. **Write down what stays as rendered,** and give the model no tile for it. Things far away in haze were
-   better as rendered: redrawn they came back crisper than the air allows. One broad tile for "all the other
-   snow" invented a shrub and a chimney cap and restyled a roof edge that was right.
+   better as rendered: redrawn they came back crisper than the air allows. **A tile changes everything it
+   shows:** a tile of a wall foot drew a shrub beside the step that stood in it, and a tile of a roof drew
+   a cap on its flue. So each thing in a tile is either an element with its own zone and prompt, or it is
+   kept out of the zone (`not_boxes`) and named in the prompt as what must not appear.
 4. **Scale.** The size at which something is drawn sets its detail
    ([model-and-rook-call.md](../model-and-rook-call.md) › Resolution).
 
@@ -68,20 +70,22 @@ own. The edit gives what a model could not: fine form and surface.
    - the Keep line: what touches the element, the framing and crop, the light and the tone.
 7. **Run** each crop once on `google/nano-banana-3`, the crop's ratio, thinking high.
 8. **Lay in:** `scripts/lay_in_mask_elements.py element-set.json result.png changed.png`.
-   - **Order:** large and far first, what stands in front last. A later element owns the pixels where two
-     zones meet. One element is one drawing: two tiles cross-faded over one small thing left ghost twigs.
+   - **Order:** large and far first, what stands in front last. A later element owns its whole zone, and
+     its soft edge lies outside it. One element is one drawing: two tiles cross-faded over one small thing
+     left ghost twigs.
    - **Tone** is the render's: the script fits every tile's broad tone to it. `tone_inside` for surfaces
      whose tone is to stay (ground, a roof); without it for an object that may come back darker or lighter.
    - **Grain:** one `grain_group` for all elements of one surface, so that ground drawn in four tiles has one
-     grain.
+     grain; it is measured and set tile by tile.
    - **Against the sky:** `own_outline_px`. The mask is the outline of the old object. Laid in by it, a
      redrawn tree looked cut out with a blurred mask, its sky tone showed as a glow, and slivers of the old
      outline stayed. Cut by its own drawing against the sky, the new needles and twigs form the edge.
    - **Into the air:** `finish`. A model draws near-black darks and saturated colour; a scene in haze has
      neither. `match_darks` lifts the darks to the render's, `saturation` and `soften_px` do the rest.
 9. **Keep the set.** For a later render of the same view: copy `element-set.json`, point `original` and
-   `mask_folder` at the new render, and draw again only the elements whose surroundings changed. An element
-   whose tile is kept needs no new crop.
+   `mask_folder` at the new render, take `base` out (a base holds layers of the old render), and draw again
+   the elements whose surroundings changed. A kept tile needs no new crop; look at each kept tile's zone
+   in the new picture, since it was drawn for the old one.
 
 ## Check
 - The script's own line: no pixel changed outside `changed.png` or on what is kept.
@@ -98,11 +102,14 @@ own. The edit gives what a model could not: fine form and surface.
 - Used on one winter render in overcast, misty light (2026-12-26). Sun, hard shadows and interiors: open.
 - An element is a new drawing each time: it cannot be changed in part, and a second run differs in detail.
 - A figure comes back whole: with the lower legs covered by snow colour in the crop, the model still showed
-  them to the shin. A figure in a new pose is an element of its own, laid in last by the outline of the new
-  drawing (segment model). Look at that outline before use: it took snow and twigs behind the head along,
-  and only the figure's own dark cloth in one solid piece was kept.
-- Two judges disagreed on the same redrawn thicket and roof edge: have each element judged against its
-  photograph, not against the render alone.
+  them to the shin. A figure in a new pose was laid in last, by hand, not by the script: the new figure by the
+  outline of its own drawing (segment model), and where the old figure stood, the tile's own background in
+  the base's tone, or the old arm and bag stay visible beside the new one. Look at the outline before use: it
+  took snow and twigs behind the head along, and only the figure's own dark cloth in one solid piece was kept.
+- The approved picture was not faultless at native size: the last judge still listed leftover discs and
+  lobes of old forms, a cut edge, small holes and a faint halo. The user's approval was for the look.
+- Two judges disagreed on the same redrawn thicket and roof surface, and agreed that the roof's lip was
+  wrong: have each element judged against its photograph, not against the render alone.
 - Variants of one view (other weather, other light) need the run again and will not match each other in
   detail.
 

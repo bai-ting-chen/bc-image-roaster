@@ -1,21 +1,22 @@
 """Lay AI-drawn tiles into a picture element by element, each inside a zone taken from rendered masks.
 
 For a picture that comes with masks of its classes and objects, as a render does. Every element is one
-drawing with its own zone. They are laid in the order of the file, and a later element owns the pixels
-where two zones meet: nothing is cross-faded between elements. Tone is taken from the original, grain
-is set to one strength per group. references/ways/picture-by-elements.md explains the method. For
+drawing with its own zone. They are laid in the order of the file, and a later element owns its whole
+zone: nothing of an earlier drawing shows inside it, and its soft edge lies outside. Tone is taken from
+the original, grain is set to one strength per group. references/ways/picture-by-elements.md explains the method. For
 polygons drawn by hand, with a joint the script finds, use blend_element_tiles.py.
 
     python lay_in_mask_elements.py element-set.json result.png changed.png
 
-changed.png is white where the result may differ from the base. The script stops, and writes nothing,
-if a pixel differs where changed.png is black or in what `keep` names. Pictures are read as 8 bits a
+changed.png is not black wherever the result may differ from the base. The script stops, and writes
+nothing, if a pixel differs where changed.png is black or in what `keep` names, or if the result would
+replace the original or the base. Pictures are read as 8 bits a
 channel, without transparency or colour profile.
 
 element-set.json, file paths relative to it, every box [left, top, width, height] in pixels:
   original     the untouched picture the crops were cut from; it sets every tile's broad tone
   base         optional: the picture the elements are laid into, when it already holds earlier
-               layers (default: the original)
+               layers of this same original (default: the original)
   mask_folder  folder of the masks named below: grey pictures of the original's size, white = the class
   keep         optional {"masks": [...], "boxes": [...]}: what no element may change
   sky          optional {"brighter_than": 225, "boxes": [...]}: where plain sky is looked for; needed for
@@ -23,19 +24,21 @@ element-set.json, file paths relative to it, every box [left, top, width, height
   elements     in the order they are laid in:
     name
     tiles      [{"box": ..., "drawn": the tile as the model returned it}, ...]; where two tiles of one
-               element overlap, they are joined along the line on which they differ least
+               element overlap in part, they are joined along the line on which they differ least
     zone       "masks": [...] the classes the element is made of, then, in this order:
                "contact_band_px" only the band each side of the line where they meet something else,
                "boxes" / "not_boxes" where in the picture, "grow_px" wider by this much,
                "close_px" gaps up to this width come along (twigs and the sky between them)
-    feather_px     width of the zone's soft edge (default 3)
+    feather_px     width of the soft edge outside the zone (default 3; 0 for a hard edge)
     draw_in_px     optional: the zone is drawn in by this much first, for a wide feather
     tone_inside    true when the element's broad tone is to stay the original's (ground, a roof);
                    left out, the tone is measured only around the zone (a redrawn tree may be darker)
-    tone_blur_px, most_tone_levels   how slowly the tone correction varies and its limit (50, 25)
-    grain_group    optional name: all elements of one group get the same strength of fine grain
+    tone_blur_px, most_tone_levels   how slowly the tone correction varies, and the most a tile's
+                   tone is moved in all (50 px, 25 grey levels)
+    grain_group    optional name: all tiles of all elements of one group get the same strength of fine grain
     own_outline_px optional: this near to plain sky the element is cut out by its own drawing, not
-                   by the mask, which is the outline of what stood there before
+                   by the mask, which is the outline of what stood there before. No zone of any
+                   element counts as sky
     finish     optional: "saturation" 0 to 1, "sharpen" amount, "match_darks" true (the darks lifted
                towards the sky until they match the base's, as haze does), "contrast_towards_sky" 0 to 1,
                "soften_px"; applied in this order
@@ -62,7 +65,7 @@ TILE_JOINT_FEATHER_PX = 3
 JOINT_MARGIN_PX = 8  # the joint between two tiles is looked for in their overlap and this much around it
 FINE_GRAIN_BELOW_PX = 2
 GRAIN_WINDOW_PX = 8
-LEAST_GRAIN_AREA_PX = 5000  # a smaller zone has too little plain surface to measure
+LEAST_GRAIN_AREA_PX = 5000  # a smaller part of a zone has too little plain surface to measure
 GRAIN_CHANGE_LIMITS = (0.6, 1.6)
 SKY_EVEN_WITHIN = 4  # grey levels between a pixel and its surroundings
 SKY_EVEN_OVER_PX = 2  # blur against which a pixel is compared
@@ -97,20 +100,26 @@ def in_original_tone(layer, valid, original, measured, element):
     if not area.any():
         print(f'  {element["name"]}: no surroundings in the tile to measure its tone by; left as drawn')
         return layer
-    layer = layer.copy()
-    layer[valid] += np.median((original - layer)[area], axis=0)
-    same = (area & (np.abs(original - layer).max(axis=2) < SAME_THING_WITHIN)).astype(np.float32)
     blur_px, most = element.get("tone_blur_px", 50), element.get("most_tone_levels", 25)
-    slow_difference = np.clip(blurred_over(original - layer, same, blur_px), -most, most)
-    return layer + slow_difference * np.clip(cv2.GaussianBlur(same, (0, 0), blur_px)[..., None] * 3, 0, 1)
+    offset = np.median((original - layer)[area], axis=0)
+    if np.abs(offset).max() > most:
+        print(f'  {element["name"]}: a tile is {np.abs(offset).max():.0f} grey levels off the original; moved by {most} only')
+    offset = np.clip(offset, -most, most)
+    shifted = layer.copy()
+    shifted[valid] += offset
+    same = (area & (np.abs(original - shifted).max(axis=2) < SAME_THING_WITHIN)).astype(np.float32)
+    slow_difference = blurred_over(original - shifted, same, blur_px) * np.clip(cv2.GaussianBlur(same, (0, 0), blur_px)[..., None] * 3, 0, 1)
+    return layer + np.where(valid[..., None], np.clip(offset + slow_difference, -most, most), 0)
 
 
-def joined(layer, valid, next_layer, next_valid):
+def joined(layer, valid, next_layer, next_valid, name):
     """Two tiles of one element as one layer, cut along the line on which they differ least."""
     both = valid & next_valid
     only_next, only_earlier = next_valid & ~valid, valid & ~next_valid
-    if not (both.any() and only_next.any() and only_earlier.any()):  # apart, or one lies wholly on the other
+    if not both.any():
         return np.where(next_valid[..., None], next_layer, layer), valid | next_valid
+    if not (only_next.any() and only_earlier.any()):
+        raise SystemExit(f"{name}: one of its tiles lies wholly on another. Leave one out, or make it an element of its own.")
     rows, columns = np.nonzero(both)
     window = (slice(max(rows.min() - JOINT_MARGIN_PX, 0), rows.max() + 1 + JOINT_MARGIN_PX),
               slice(max(columns.min() - JOINT_MARGIN_PX, 0), columns.max() + 1 + JOINT_MARGIN_PX))
@@ -120,17 +129,6 @@ def joined(layer, valid, next_layer, next_valid):
     share[window] = cv2.GaussianBlur(takes_next, (0, 0), TILE_JOINT_FEATHER_PX) / 255
     share = np.where(both, share, only_next.astype(np.float32))[..., None]
     return layer * (1 - share) + next_layer * share, valid | next_valid
-
-
-def element_layer(original, element, folder, zone, kept):
-    """One layer for the element from its tiles, in the original's tone, and where it is valid."""
-    measured = ~kept if element.get("tone_inside") else ~kept & ~grown(zone, element.get("feather_px", 3))
-    layer = valid = None
-    for tile in element["tiles"]:
-        tile_image, tile_valid = tile_layer(original, tile, folder, element["name"])
-        tile_image = in_original_tone(tile_image, tile_valid, original, measured, element)
-        layer, valid = (tile_image, tile_valid) if layer is None else joined(layer, valid, tile_image, tile_valid)
-    return layer, valid
 
 
 def fine_part(image):
@@ -145,10 +143,31 @@ def grain_strength(image, where):
     return float(np.median(local[where]))
 
 
-def plain_sky(base, sky_settings):
-    """True on even, bright pixels inside the boxes where sky is looked for."""
+def toned_tiles(original, element, folder, zone, kept):
+    """Each tile of the element in the original's tone: its layer, where it is valid, and its grain if it is in a group."""
+    measured = ~kept if element.get("tone_inside") else ~kept & ~grown(zone, element.get("feather_px", 3))
+    tiles = []
+    for tile in element["tiles"]:
+        layer, valid = tile_layer(original, tile, folder, element["name"])
+        layer = in_original_tone(layer, valid, original, measured, element)
+        tiles.append([layer, valid, grain_strength(layer, zone & valid) if "grain_group" in element else None])
+    return tiles
+
+
+def element_layer(tiles, grain_wanted, name):
+    """One layer from the element's tiles, each brought to the group's grain first, and where it is valid."""
+    layer = valid = None
+    for tile_image, tile_valid, grain in tiles:
+        if grain:
+            tile_image = tile_image + fine_part(tile_image) * (np.clip(grain_wanted / grain, *GRAIN_CHANGE_LIMITS) - 1)
+        layer, valid = (tile_image, tile_valid) if layer is None else joined(layer, valid, tile_image, tile_valid, name)
+    return layer, valid
+
+
+def plain_sky(base, sky_settings, not_sky):
+    """True on even, bright pixels inside the boxes where sky is looked for, and in no element's zone."""
     even = np.abs(base - cv2.GaussianBlur(base, (0, 0), SKY_EVEN_OVER_PX)).max(axis=2) < SKY_EVEN_WITHIN
-    sky = even & (base.mean(axis=2) > sky_settings["brighter_than"])
+    sky = even & (base.mean(axis=2) > sky_settings["brighter_than"]) & ~not_sky
     if "boxes" in sky_settings:
         sky &= boxes_area(sky.shape, sky_settings["boxes"])
     return cv2.erode(sky.astype(np.uint8), ellipse(SKY_SHRUNK_PX)) > 0
@@ -156,7 +175,7 @@ def plain_sky(base, sky_settings):
 
 def finished(layer, finish, base, zone, sky_colour):
     """The layer brought into the picture's air and sharpness, as the element's finish says."""
-    if {"match_darks", "contrast_towards_sky"} & finish.keys() and sky_colour is None:
+    if (finish.get("match_darks") or "contrast_towards_sky" in finish) and sky_colour is None:
         raise SystemExit('"match_darks" and "contrast_towards_sky" need "sky" in the settings.')
     if "saturation" in finish:
         grey = layer.mean(axis=2, keepdims=True)
@@ -168,9 +187,20 @@ def finished(layer, finish, base, zone, sky_colour):
         layer = sky_colour - (sky_colour - layer) * (sky_colour.mean() - darks[0]) / max(sky_colour.mean() - darks[1], 1.0)
     if "contrast_towards_sky" in finish:
         layer = sky_colour - (sky_colour - layer) * finish["contrast_towards_sky"]
-    if "soften_px" in finish:
+    if finish.get("soften_px"):
         layer = cv2.GaussianBlur(layer, (0, 0), finish["soften_px"])
     return layer
+
+
+def owned_share(zone, element):
+    """How much of each pixel the element takes: all of its zone, fading out over feather_px outside it."""
+    if "draw_in_px" in element:
+        zone = cv2.erode(zone.astype(np.uint8), ellipse(element["draw_in_px"])) > 0
+    feather_px = element.get("feather_px", 3)
+    if feather_px <= 0:
+        return zone.astype(np.float32)
+    # The blurred zone is one half at the zone's edge: doubled, it is whole inside and fades outside.
+    return np.clip(2 * cv2.GaussianBlur(zone.astype(np.float32), (0, 0), feather_px), zone, 1)
 
 
 def with_own_outline(layer, share, base, zone, sky, sky_behind, depth_px):
@@ -199,45 +229,43 @@ def main():
     if args.result.suffix.lower() != ".png":
         parser.error("the result must be a .png: a .jpg changes nearly every pixel a little")
     settings, folder = read_element_set(args.settings)
-    original = read_image(folder / settings["original"]).astype(np.float32)
-    base_bytes = read_image(folder / settings.get("base", settings["original"]))
+    sources = [(folder / settings[key]).resolve() for key in ("original", "base") if key in settings]
+    if {args.result.resolve(), args.changed.resolve()} & set(sources) or args.result.resolve() == args.changed.resolve():
+        parser.error("result and changed must be files of their own: the original and the base are never written over")
+    original = read_image(sources[0]).astype(np.float32)
+    base_bytes = read_image(sources[-1])
     base = base_bytes.astype(np.float32)
     shape = original.shape[:2]
     if base.shape != original.shape:
         parser.error("base and original differ in size")
     mask_folder = folder / settings["mask_folder"]
     kept = kept_area(mask_folder, settings.get("keep", {}), shape)
+    zones = [element_zone(mask_folder, element["zone"], shape) & ~kept for element in settings["elements"]]
     sky = sky_colour = sky_behind = None
     if "sky" in settings:
-        sky = plain_sky(base, settings["sky"])
+        sky = plain_sky(base, settings["sky"], np.any(zones, axis=0) | kept)
         if not sky.any():
             parser.error('"sky" finds no plain sky in the base: lower "brighter_than" or move its boxes')
         sky_colour = np.median(base[sky], axis=0)
         sky_behind = blurred_over(base, sky.astype(np.float32), SKY_CARRIED_PX)
         sky_behind[cv2.GaussianBlur(sky.astype(np.float32), (0, 0), SKY_CARRIED_PX) < 0.02] = sky_colour
 
-    prepared, grains = [], {}
-    for element in settings["elements"]:
-        zone = element_zone(mask_folder, element["zone"], shape) & ~kept
-        layer, valid = element_layer(original, element, folder, zone, kept)
-        grain = grain_strength(layer, zone & valid) if "grain_group" in element else None
-        if grain:
-            grains.setdefault(element["grain_group"], []).append(grain)
-        prepared.append((element, zone & valid, layer, valid, grain))
+    toned = [toned_tiles(original, element, folder, zone, kept) for element, zone in zip(settings["elements"], zones)]
+    grains = {}
+    for element, tiles in zip(settings["elements"], toned):
+        for _, _, grain in tiles:
+            if grain:
+                grains.setdefault(element["grain_group"], []).append(grain)
     for group, strengths in grains.items():
         print(f"grain of {group}: {[round(strength, 2) for strength in strengths]}, all set to {np.median(strengths):.2f}")
 
     result = base.copy()
     changed = np.zeros(shape, np.float32)
-    for element, zone, layer, valid, grain in prepared:
-        if grain:
-            change = np.clip(np.median(grains[element["grain_group"]]) / grain, *GRAIN_CHANGE_LIMITS)
-            layer = layer + fine_part(layer) * (change - 1)
+    for element, zone, tiles in zip(settings["elements"], zones, toned):
+        layer, valid = element_layer(tiles, np.median(grains.get(element.get("grain_group"), [1])), element["name"])
+        zone = zone & valid
         layer = finished(layer, element.get("finish", {}), base, zone, sky_colour)
-        area = zone
-        if "draw_in_px" in element:
-            area = cv2.erode(area.astype(np.uint8), ellipse(element["draw_in_px"])) > 0
-        share = cv2.GaussianBlur(area.astype(np.float32), (0, 0), element.get("feather_px", 3))
+        share = owned_share(zone, element)
         if "own_outline_px" in element:
             if sky is None:
                 parser.error(f'{element["name"]}: "own_outline_px" needs "sky" in the settings')
@@ -248,13 +276,14 @@ def main():
         print(f'{element["name"]}: {100 * (share > 0.5).mean():.1f} % of the picture')
 
     result = np.clip(np.rint(result), 0, 255).astype(np.uint8)
+    changed = np.ceil(changed * 255).astype(np.uint8)  # the faintest share still shows in the mask
     differs = (result != base_bytes).any(axis=2)
     outside, on_kept = int((differs & (changed == 0)).sum()), int((differs & kept).sum())
     print(f"pixels changed where changed.png is black: {outside}; on what is kept: {on_kept}")
     if outside or on_kept:
         raise SystemExit("A pixel changed that had to stay. Nothing written.")
     write_image(args.result, result)
-    write_image(args.changed, np.clip(np.rint(changed * 255), 0, 255).astype(np.uint8))
+    write_image(args.changed, changed)
 
 
 if __name__ == "__main__":

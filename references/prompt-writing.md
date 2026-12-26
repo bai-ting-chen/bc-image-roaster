@@ -119,7 +119,7 @@ but can make it stiff or literal. Running all three shows which level this edit 
 | Removed object keeps coming back | check the reference images: one that shows the same object brings it back; drop or replace it |
 | Larger sign text garbled | quote the sign text exactly in Keep; this saved a name sign once. Tiny text still breaks: tell the user (see result-check-and-retry.md) |
 | A tile comes back with the same forms, whatever the words say | change the crop, not the prompt: [tile-and-mask.md](tile-and-mask.md) step 3 |
-| A broad tile invents things (a shrub at a step, a cap on a flue) | give the place its own element and name what must not appear ("nothing grows beside the step: no shrub, no twigs, no grass") |
+| A tile invents something beside its subject (a shrub at a step, a cap on a flue) | name in the prompt what must not appear ("nothing grows beside the step: no shrub, no twigs, no grass") and keep the place out of the zone that is laid in |
 | Loads or lumps all in one size, each ending in the same fringe | describe the range ("a few long pillows that cover a whole bough, medium pads, many small scraps, some twigs bare") and the endings ("each load ends in its own way: blunt, broken off with a small clean face, thinning out"), and name the repeat as what must not come ("no row of equal rounded drips") |
 | A redrawn object too dark, crisp or saturated for a hazy scene | say where it stands ("some way behind the house in light mist: pale, soft and low in contrast, as the crop shows"); fit the rest when laying in |
 
