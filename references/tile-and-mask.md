@@ -58,6 +58,7 @@ base.
    | Depth that words do not give (a trench, a hole) | paint the shading in: a floor band darker than the surface, a broad shaded wall on one side, a thin lit wall on the other, a dark pocket for each footfall; say in the prompt what the sketch means. Four prompts on a faint sketch gave the same shallow track; one run on the painted one gave a trench |
    | Marks painted in an even row | give each its own spacing, side, size, turn and darkness, leave a few nearly out, and let the trench wander and change width: an even row comes back as an even row, and so do even notches in a wall |
    | Fine texture that must stay (needles, twigs) | leave it as it is: sharp texture is kept. Blurred and tinted it is redrawn, with more depth and less fidelity; a grainy filler comes back as speckle |
+   | A figure that should move differently | sketch the new pose into the crop in the figure's own colours: the body turned and shortened a little, arms and legs as plain shapes, a pale patch where the ground closes round the legs; blur about 1 px. Half of what seems right is enough: a full stride with a swung bag came back comical |
    | Remains of the old form beside a placeholder (shaded undersides, bright specks) | fill them with the texture beside them; left in, they are drawn as shells and rings |
 
    The model follows the shading of the crop before the words about it: put the change into the crop.

@@ -97,8 +97,10 @@ own. The edit gives what a model could not: fine form and surface.
 ## Limits
 - Used on one winter render in overcast, misty light (2026-12-26). Sun, hard shadows and interiors: open.
 - An element is a new drawing each time: it cannot be changed in part, and a second run differs in detail.
-- A figure comes back whole. With the lower legs covered by snow colour in the crop, the model still showed
-  them to the shin.
+- A figure comes back whole: with the lower legs covered by snow colour in the crop, the model still showed
+  them to the shin. A figure in a new pose is an element of its own, laid in last by the outline of the new
+  drawing (segment model). Look at that outline before use: it took snow and twigs behind the head along,
+  and only the figure's own dark cloth in one solid piece was kept.
 - Two judges disagreed on the same redrawn thicket and roof edge: have each element judged against its
   photograph, not against the render alone.
 - Variants of one view (other weather, other light) need the run again and will not match each other in
