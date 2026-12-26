@@ -68,7 +68,8 @@ FINE_GRAIN_BELOW_PX = 2
 GRAIN_WINDOW_PX = 8
 LEAST_GRAIN_AREA_PX = 5000  # a smaller part of a zone has too little plain surface to measure
 GRAIN_CHANGE_LIMITS = (0.6, 1.6)
-GRAIN_MISS_SHARE = 0.1  # a tile further than this from the group's grain after the change is reported
+GRAIN_MISS_SHARE = 0.1  # a tile further than this from the group's grain after the change is reported,
+GRAIN_MISS_LEVELS = 0.05  # if that is also more than this many grey levels: no eye sees less
 SKY_EVEN_WITHIN = 4  # grey levels between a pixel and its surroundings
 SKY_EVEN_OVER_PX = 2  # blur against which a pixel is compared
 SKY_SHRUNK_PX = 2
@@ -172,7 +173,7 @@ def element_layer(tiles, grain_wanted, name):
             change = np.clip(grain_wanted / max(grain, 1e-6), *GRAIN_CHANGE_LIMITS)
             tile_image = tile_image + fine_part(tile_image) * (change - 1)
             reached = grain_strength(tile_image, measured)
-            if abs(reached - grain_wanted) > GRAIN_MISS_SHARE * grain_wanted:
+            if abs(reached - grain_wanted) > max(GRAIN_MISS_SHARE * grain_wanted, GRAIN_MISS_LEVELS):
                 print(f"  {name}, tile at {box}: grain {grain:.2f} brought to {reached:.2f}, not to {grain_wanted:.2f}: draw it again")
         layer, valid = (tile_image, tile_valid) if layer is None else joined(layer, valid, tile_image, tile_valid, name)
     return layer, valid
