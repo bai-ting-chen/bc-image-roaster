@@ -131,7 +131,7 @@ element](references/ways/one-element.md).
 | Compare sheet | `references/result-check-and-retry.md` | `scripts/sheet.py` |
 | The ways, and how to add one | `references/ways/`, `references/ways/adding-a-way.md` | — |
 | Tiles: the rule, cutting, cleaning the crop, zone or outline, laying in, what is tested | `references/tile-and-mask.md` | `scripts/cut_tiles.py`, `scripts/blend_element_tiles.py` |
-| A render in elements, zones from its own masks | `references/ways/picture-by-elements.md` | `scripts/prepare_element_crops.py`, `scripts/lay_in_mask_elements.py`, `scripts/element_set.py` |
+| A render in elements, zones from its own masks | `references/ways/picture-by-elements.md` | `scripts/prepare_element_crops.py`, `scripts/lay_in_mask_elements.py`, `scripts/element_set.py`; an approved edit onto a changed render: `scripts/carry_to_changed_render.py` |
 | Rows of tree tiles in a Google Earth picture | `references/ways/google-earth-screenshot.md` | `scripts/blend_tree_tiles.py`, `scripts/tile_seams.py` |
 | Review of every joint between tiles, and how to fix what shows | `references/joint-review.md` | `scripts/review_joints.py`, `scripts/joint_faults.py` |
 | Shared by the tile scripts | — | `scripts/band_blend.py`, `scripts/masks.py`, `scripts/image_files.py` |

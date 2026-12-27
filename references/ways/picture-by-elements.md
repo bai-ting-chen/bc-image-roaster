@@ -56,7 +56,9 @@ own. The edit gives what a model could not: fine form and surface.
 
    A crop lies inside the picture; one that ran over the edge was sent in another shape and came back stretched.
    Things that touch share a tile.
-5. **Clean or paint the crop** by [tile-and-mask.md](../tile-and-mask.md) step 3:
+5. **Clean or paint the crop** by [tile-and-mask.md](../tile-and-mask.md) step 3. The model copies the forms it is shown, so the best ground is the
+   scene rendered once more **without the element** (without the drawn snow, without the plants), with soft placeholders painted in where it belongs.
+   Set against the full render, that extra one also gives the element's mask; it holds the element's reflections too, so keep glass and gloss out.
    `scripts/prepare_element_crops.py element-set.json` cuts the crops with the plain steps (blur, contact
    line, placeholder); depth or a pose is painted into the written crop afterwards. What `keep` names (a
    person, a car) stays the render's pixels in every crop.
@@ -84,7 +86,12 @@ own. The edit gives what a model could not: fine form and surface.
      outline stayed. Cut by its own drawing against the sky, the new needles and twigs form the edge.
    - **Into the air:** `finish`. A model draws near-black darks and saturated colour; a scene in haze has
      neither. `match_darks` lifts the darks to the render's, `saturation` and `soften_px` do the rest.
-9. **Keep the set.** For a later render of the same view: copy `element-set.json`, point `original` and
+9. **When the render changes under an approved edit** (a material, damage, a sign; same camera): carry the edit over without a new model run.
+   `scripts/carry_to_changed_render.py edited.png drawn-over.png present.png changed.png result.png` takes new matter as drawn, and everywhere else in the mask only
+   its light and shade, as a factor on the present render (`--only brighter` for snow). For that keep, with every approved edit, the render it was laid
+   into, rendered without what the edit replaced. Cut out by the mask alone, the soft edge of a drawing brings pieces of the old render back.
+   Look where the thing under the drawing has changed: snow on a ledge that is gone hangs in the air.
+10. **Keep the set.** For a later render whose elements must be drawn anew: copy `element-set.json`, point `original` and
    `mask_folder` at the new render, take `base` out (a base holds layers of the old render), and draw again
    the elements whose surroundings changed. A kept tile needs no new crop; look at each kept tile's zone
    in the new picture, since it was drawn for the old one.
